@@ -48,3 +48,9 @@ npm run build
 Application models are engine-independent. Pannellum types and loading live in src/components/Viewer.tsx. The Pannellum distribution and MIT license are included in public/vendor/pannellum.
 
 This is an independent repository derived selectively from Mind Palace 360, with fresh Git history. Private property test photographs are excluded from source and build output. See docs/VERIFICATION.md for exact testing and limitations.
+
+## Room 101 AI experiment
+
+Run npm run studio:ai for the private local operator editor at http://localhost:3013. It requires the original Room 101 files and server-side OpenRouter configuration; see scripts/room101-ai/README.md. Run npm run test:studio for its targeted checks. This experiment is separate from the static upload-first application and is not a deployed client service.
+
+Start planning review with docs/PRODUCTION_ARCHITECTURE_SUMMARY.md and docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md; the corresponding full documents contain implementation and cost detail.

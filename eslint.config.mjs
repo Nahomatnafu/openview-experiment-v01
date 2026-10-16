@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     ".worktrees/**",
     "public/vendor/**",
+    "private-fixtures/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

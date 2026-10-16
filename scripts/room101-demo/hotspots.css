@@ -1,0 +1,304 @@
+.loci-viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #101217;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.loci-canvas {
+  width: 100%;
+  height: 100%;
+}
+.viewer-topline {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  right: 22px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 5;
+}
+.viewer-topline > span,
+.viewer-topline > button {
+  background: #101419b8;
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffff29;
+  border-radius: 10px;
+  padding: 11px 15px;
+  color: #fff;
+  font-size: 13px;
+}
+.viewer-topline > button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.viewer-tools {
+  position: absolute;
+  right: 20px;
+  top: 80px;
+  display: grid;
+  gap: 6px;
+  z-index: 6;
+}
+.viewer-tools button {
+  height: 42px;
+  width: 42px;
+  border-radius: 12px;
+  background: #101419b8;
+  color: #fff;
+  border: 1px solid #ffffff30;
+  font-size: 24px;
+  cursor: pointer;
+  backdrop-filter: blur(16px);
+}
+.viewer-loading,
+.viewer-error {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 16px;
+  border-radius: 12px;
+  background: #101419db;
+  color: #fff;
+  z-index: 7;
+}
+.viewer-loading {
+  pointer-events: none;
+}
+.scene-navigation {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-width: calc(100% - 24px);
+}
+.scene-dock {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  border: 1px solid #ffffff36;
+  background: #101419d6;
+  backdrop-filter: blur(20px);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px #0003;
+}
+.scene-dock button {
+  color: #fff;
+  cursor: pointer;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  padding: 8px 18px;
+}
+.scene-dock button:first-child,
+.scene-dock button:last-child {
+  font-size: 27px;
+}
+.scene-dock button:nth-child(2) {
+  min-width: 185px;
+  text-align: left;
+}
+.scene-dock small,
+.scene-dock strong {
+  display: block;
+}
+.scene-dock small {
+  font-size: 10px;
+  color: #c1c9d0;
+  margin-bottom: 5px;
+}
+.scene-dock strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+.scene-dock button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.scene-tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, 85vw);
+  max-height: 48vh;
+  overflow: auto;
+  background: #101419ee;
+  backdrop-filter: blur(20px);
+  border: 1px solid #ffffff30;
+  border-radius: 16px;
+}
+.scene-tray button {
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid #ffffff20;
+  text-align: left;
+  color: #fff;
+  background: #ffffff08;
+  cursor: pointer;
+}
+.scene-tray button[aria-current="true"] {
+  border-color: #dfc577;
+}
+.scene-tray button > span:last-child {
+  display: block;
+  padding: 8px;
+  font-size: 11px;
+}
+.scene-thumbnail {
+  display: block;
+  aspect-ratio: 2;
+  background-size: cover;
+  background-position: center;
+}
+/* Pannellum owns the anchor transform. All styling transforms belong to children. */
+.loci-anchor {
+  width: 0 !important;
+  height: 0 !important;
+  background: none !important;
+}
+.loci-marker {
+  position: absolute;
+  left: -36px;
+  top: -32px;
+  width: 72px;
+  height: 64px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #fff;
+}
+.loci-ring {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border: 3px solid #fffffff0;
+  border-radius: 50%;
+  background: #ffffff12;
+  box-shadow:
+    0 0 0 2px #0002,
+    0 5px 18px #0003;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.floor .loci-ring {
+  transform: rotateX(62deg);
+  width: 64px;
+  height: 64px;
+  border-width: 4px;
+  background: #ffffff14;
+}
+.wall .loci-ring {
+  width: 36px;
+  height: 36px;
+  border-width: 2px;
+  box-shadow: 0 0 0 7px #ffffff1c;
+}
+.loci-marker.note {
+  width: 44px;
+  height: 44px;
+  left: -22px;
+  top: -22px;
+}
+.loci-marker.image-memory {
+  --projected-size: calc(var(--image-size) * var(--memory-zoom, 1));
+  width: max(44px, var(--projected-size));
+  height: max(44px, var(--projected-size));
+  left: calc(max(44px, var(--projected-size)) / -2);
+  top: calc(max(44px, var(--projected-size)) / -2);
+  border-radius: 12px;
+}
+.image-memory img {
+  width: var(--projected-size);
+  height: var(--projected-size);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #0004);
+  pointer-events: none;
+}
+.image-memory:focus-visible {
+  outline: 2px solid #dfc577;
+  outline-offset: 4px;
+}
+.image-memory.selected img,
+.image-memory:hover img {
+  filter: drop-shadow(0 0 5px #dfc57799);
+}
+.note .loci-ring {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  background: var(--marker-color);
+  box-shadow: 0 0 0 3px #10141966;
+}
+.loci-marker:hover .loci-ring,
+.loci-marker:focus-visible .loci-ring {
+  background: #ffffff55;
+  box-shadow:
+    0 0 0 6px #ffffff26,
+    0 5px 18px #0005;
+}
+.note.selected .loci-ring,
+.note:hover .loci-ring,
+.note:focus-visible .loci-ring {
+  background: var(--marker-color);
+  box-shadow: 0 0 0 4px #ffffff50;
+}
+.loci-caption {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 180px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #101419df;
+  color: #fff;
+  font:
+    12px Arial,
+    sans-serif;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  white-space: normal;
+}
+.loci-marker:hover .loci-caption,
+.loci-marker:focus-visible .loci-caption {
+  opacity: 1;
+}
+
+.placing .loci-canvas {
+  cursor: crosshair;
+}
+.place-center {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  background: #d8fa76;
+  color: #142018;
+  border: 0;
+  border-radius: 99px;
+  padding: 12px 20px;
+}
+.viewer-error button {
+  display: block;
+  margin-top: 12px;
+}
+.viewer-tools {
+  top: 22px;
+}

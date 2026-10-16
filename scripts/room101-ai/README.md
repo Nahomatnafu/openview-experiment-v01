@@ -1,0 +1,19 @@
+# Room 101 operator AI studio
+
+Run from the OpenView repository with Node 22+: npm run studio:ai. Open http://localhost:3013. This is a loopback-only experiment, not a public production service.
+
+Requires the ignored Room 101 fixtures from prior experiments, both original JPEGs in the photographer's Raw folder, and OPENROUTER_API_KEY. Set OPENVIEW_RAW_DIR and OPENVIEW_ENV_FILE to override the local paths. The existing Mind Palace .env.local is read server-side by default; never copy keys into the browser or commit them.
+
+Workflow: Detect with Gemini (paid), choose an object, Select object, refine each red polygon, confirm the match, enter name/prompt, Generate both views, review the draft from both positions, Save as new variation. Saved Gemini proposals are labeled when reused. The model may confidently match the wrong objects. Red polygons are human-correctable edit regions, not automatic segmentation masks. Draw outline supports up to 80 points; arrows adjust the active point.
+
+The default detector is google/gemini-4-argon. Image editing uses openai/gpt-image-2.5-sunburst after the Gemini image endpoint returned HTTP 429 in testing. The two image calls are sequential; the second sees the first edited crop as a design reference. This improves conditioning but cannot guarantee identical physical detail.
+
+Every paid call reserves budget on disk before sending. The $10 pilot includes $0.267657 of prior model-comparison usage. Unknown costs remain reserved and count against the remaining allowance; manual subsequent attempts can use only the unreserved remainder. There are no automatic paid retries. Reconcile held charges in provider activity before releasing them. Production additionally requires a restricted provider key with a spending cap.
+
+The source JPEGs are never changed. Perspective crops come from full-resolution masters. Generated pixels are inverse-projected only inside the approved polygon; lossless full-resolution PNG composites and 4096-pixel viewer JPEGs are stored under private-fixtures/room101-white-chairs-v01/ai-editor. JSON manifests hold model, prompt, source hashes, crop camera and mask provenance. Saved catalog updates occur only after both images exist. Drafts survive reload; interrupted jobs fail visibly on restart. Selection state itself is temporary.
+
+Original/white/art examples and saved variations share the same navigation links in browser localStorage on port 3013. Those settings are separate from the old port 3012 studio. Place both links before a client demo. Export/import of graph settings between prototypes is not yet implemented.
+
+Limitations: no production auth, no cloud upload or billing, no brush/segmentation masks or holes, no inward edge feathering, no geometric reconstruction, no automatic consistency score, no published release workflow. Generated boundaries need close review. Local master storage can be large. Do not expose the process beyond loopback. Use the architecture and business documents as the production migration plan.
+
+Checks: npm run test:studio, npm run typecheck, npm run lint, npm test, npm run build. See docs/ROOM101_AI_VERIFICATION.md for actual results and outstanding issues.

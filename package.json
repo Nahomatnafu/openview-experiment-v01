@@ -8,14 +8,17 @@
     "start": "node scripts/serve.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "studio:ai": "node scripts/room101-ai/server.mjs",
+    "test:studio": "node --test scripts/room101-demo/demo-model.test.mjs scripts/room101-ai/geometry.test.mjs scripts/room101-ai/viewer.test.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.6",
     "next": "^16.4.0",
     "pannellum": "^2.5.7",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",

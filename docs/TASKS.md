@@ -9,3 +9,27 @@ Scope: independent private repository, existing Pannellum viewer and floor/wall 
 - Delivery: private GitHub repository Nahomatnafu/openview-experiment-v01, source branch codex/openview-v01.
 
 Original source project is unchanged. The new model, persistence contract and dependencies are owned here independently of Mind Palace integration. Property photos stay outside the repository.
+
+## Production planning and Room 101 pilot
+
+Updated October 16, 2026. User expanded scope beyond v01. Integration owner: Codex; branch: codex/openview-production-plan.
+
+- Architecture drafted: docs/PRODUCTION_ARCHITECTURE.md covers client/space/variant ownership, shared graphs, private assets, client photo/hotspot editing, operator-only AI, asynchronous jobs, subscriptions, pricing and release gates.
+- Confirmed commercial rule: three AI variations at signup, hosted while subscribed; additional variations paid separately.
+- Local Studio demo: scripts/room101-demo reuses panorama styling and supports original/design selection, shared adjustable connections, variation duplication and metadata export. No cloud auth, billing or live AI in this prototype.
+- Three-model object-matching pilot complete: six OpenRouter calls cost $0.267657 against the authorized $10 cap. See docs/ROOM101_MODEL_BENCHMARK.md. Image-editor comparison and segmentation remain planned.
+- Required before client presentation: photographer confirms both hotspot positions and arrival headings. Current hotspot positions are explicitly provisional.
+- Production dependencies: provision auth/database/private media, complete tenant and role tests, build client authoring, operator AI, Stripe sandbox lifecycle and secure publishing. The existing local app remains the fallback.
+
+- Verification: build, typecheck, lint, seven application tests and four demo tests passed. Browser variant switching and hotspot navigation checked. See ROOM101_STUDIO_VERIFICATION.md for test-runner warning and remaining manual checks.
+
+## Room 101 AI editing and production/business revision
+
+October 16, 2026. Integration owner: Codex; branch codex/room101-ai-editor.
+
+- Implemented isolated loopback operator AI studio: live Gemini proposals, original-derived perspective crops, editable red polygons, paired OpenAI image editing after Gemini image rate limit, exact outside-selection preservation, draft review and atomic variation saving.
+- Added Sharp as an explicit dependency; original Next static app remains intact. New viewer adapter restores classic CSS circle and queues scene changes to avoid load races.
+- Saved and browser-verified one-chair white-leather variation in both Room 101 images. Full-resolution pixel verification passed; mask-edge quality needs refinement.
+- Expanded PRODUCTION_ARCHITECTURE.md and created BUSINESS_PRICING_AND_UPDATES.md plus separate simplified summaries. Proposed bundled size tiers supersede the earlier $150 + $59 pricing draft. No live website, Stripe products or production cloud accounts changed.
+- Checks: build/typecheck/lint, seven app tests, nine studio tests, local API restrictions, save/reload and full-resolution preservation. See ROOM101_AI_VERIFICATION.md for exact spend, measurements, remaining issues and audit notes.
+- Dependencies for production: tenant/auth storage migration, durable jobs/locking, segmentation/edge cleanup, billing lifecycle, backup restoration, mobile quality/tile delivery, photographer-confirmed graph and owner-approved prices/terms. Development-tool audit advisory has no patched braces release; runtime audit currently clean.
