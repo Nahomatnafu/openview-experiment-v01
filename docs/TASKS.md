@@ -50,3 +50,14 @@ October 17, 2026. Integration owner: Codex; branch codex/blue-table-phone-previe
 - Complete: paired blue finish on original oval table, with chair-excluding masks and 4px soft edges; saved variation and verified unchanged pixels outside both table regions. Cost $0.087454 for both views.
 - Complete: separate read-only LAN phone viewer, pairing code and expiring session, original/variation comparison, shared navigation, Studio pairing dialog; no new dependencies, cloud publication, or firewall changes.
 - Checks: typecheck/lint/build, seven app tests and fifteen studio tests passed; paired LAN browser, portrait and landscape verified. Physical phone test requested from user, pending. See ROOM101_BLUE_TABLE_PHONE_VERIFICATION.md.
+
+
+## Nano Banana whole-room comparison
+
+October 17, 2026. Integration owner: Codex; branch codex/nano-banana-room-variation.
+
+- Complete: separately saved two-view Nano Banana Pro experiment from the originals: blue table, ivory chairs, new art, both whiteboards removed, trash can replaced by a plant. Nano Banana 2.1 returned quota error; Pro used through existing OpenRouter credits.
+- Corrected copied camera and misplaced plant; retained cabinet using localized generation and protected blending. 4800×2400 outputs, originals hash-verified unchanged; whole-room generation does not promise unchanged background pixels.
+- Cost $1.120320 including rejected attempts/corrections. Confirmed pilot total $1.881105; $2.50 remains reserved for reconciliation under the $10 cap.
+- Both viewpoints render in Studio; new variation and original comparison verified in paired phone page. Existing phone service was confirmed loading on physical phone by the user.
+- No app source/dependency changes. Remaining: exact artwork/furniture/plant consistency, geometry preservation, source-resolution fidelity and photographer review. See ROOM101_NANO_BANANA_VERIFICATION.md.
