@@ -54,3 +54,5 @@ This is an independent repository derived selectively from Mind Palace 360, with
 Run npm run studio:ai for the private local operator editor at http://localhost:3013. It requires the original Room 101 files and server-side OpenRouter configuration; see scripts/room101-ai/README.md. Run npm run test:studio for its targeted checks. This experiment is separate from the static upload-first application and is not a deployed client service.
 
 Start planning review with docs/PRODUCTION_ARCHITECTURE_SUMMARY.md and docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md; the corresponding full documents contain implementation and cost detail.
+
+For a temporary read-only phone tour on the same Wi-Fi, run `npm run studio:phone` alongside `npm run studio:ai`, then use **Phone preview** in the Studio for the address and pairing code. See scripts/room101-ai/README.md for expiry and network requirements.

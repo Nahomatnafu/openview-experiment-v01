@@ -162,3 +162,5 @@ catch (e) {
     say('Studio could not load: ' + e.message, true);
     setWorking(true);
 }
+
+$('phone').onclick=async()=>{ $('phone').disabled=true;try{const phone=await api('phone',{links});$('phone-links').replaceChildren(...phone.urls.map(url=>{const a=document.createElement('a');a.href=url;a.textContent=url;a.target='_blank';a.rel='noopener';return a;}));if(!phone.urls.length)$('phone-links').textContent='No private Wi-Fi address found. Connect this computer to your Wi-Fi and restart the phone preview.';$('phone-code').textContent=phone.code;$('phone-expiry').textContent='Expires '+new Date(phone.expiresAt).toLocaleTimeString()+'. Use this code only on your own devices.';$('phone-dialog').showModal();}catch(e){say(e.message,true);}finally{$('phone').disabled=false;}};

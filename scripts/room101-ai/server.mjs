@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { buildMask, maskWeight } from './mask.mjs';
+import { validateLinks } from './phone-server.mjs';
 import { cameraForBox, uvToCrop, perspective, composite, validatePolygon, clamp } from './geometry.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -173,6 +174,12 @@ http.createServer(async (req, res) => {
             if (req.method !== 'POST')
                 return json(res, { error: 'Method not allowed' }, 405);
             const b = await body(req);
+            if (p === '/api/phone') {
+                const runtime=await readJson(path.join(dataDir,'phone-runtime.json'),null);
+                if(!runtime || runtime.expiresAt<Date.now()) throw Error('Start the phone preview with npm run studio:phone, then try again.');
+                await atomic(path.join(dataDir,'phone-share.json'),{links:validateLinks(b.links),updatedAt:new Date().toISOString()});
+                return json(res,{urls:runtime.urls,localUrl:runtime.localUrl,code:runtime.code,expiresAt:runtime.expiresAt});
+            }
             if (p === '/api/detect' || p === '/api/select') {
                 if (busy)
                     throw Error('Wait for the current operation to finish.');

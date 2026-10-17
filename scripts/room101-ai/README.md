@@ -14,7 +14,7 @@ The source JPEGs are never changed. Perspective crops come from full-resolution 
 
 Original/white/art examples and saved variations share the same navigation links in browser localStorage on port 3013. Those settings are separate from the old port 3012 studio. Place both links before a client demo. Export/import of graph settings between prototypes is not yet implemented.
 
-Limitations: no production auth, no cloud upload or billing, no brush/segmentation masks or holes, no inward edge feathering, no geometric reconstruction, no automatic consistency score, no published release workflow. Generated boundaries need close review. Local master storage can be large. Do not expose the process beyond loopback. Use the architecture and business documents as the production migration plan.
+Limitations: no production auth, no cloud upload or billing, no automatic semantic segmentation, no geometric reconstruction, no automatic consistency score, no published release workflow. Generated boundaries need close review. Local master storage can be large. Keep the paid editing process on loopback; the separate pairing-protected phone server below is read-only. Use the architecture and business documents as the production migration plan.
 
 Checks: npm run test:studio, npm run typecheck, npm run lint, npm test, npm run build. See docs/ROOM101_AI_VERIFICATION.md for actual results and outstanding issues.
 
@@ -27,3 +27,11 @@ The server validates both masks before any paid call, sends a red visual guide a
 Costs shown in the footer are cumulative pilot spending and last-image cost. New draft reviews also show the combined cost for both image calls. The existing $10 cap and unresolved reservations remain enforced. Earlier saved edits retain their original compositing; improvements apply to new generations.
 
 The Kuula-style marker follows the supplied white ring / solid center reference. Legacy classic settings render with this style; hotspot coordinates are preserved. The viewer is taller, defaults to a narrower field of view, and phone layouts stack editing views. Phone-width browser verification does not validate real touch hardware. The server remains loopback-only; a secure phone preview with access control is a separate step. Do not expose the paid editing server directly to the internet.
+
+## Phone preview (October 17)
+
+Run `npm run studio:phone` in a second terminal. It starts a separate read-only server on port 3014, reachable on the same Wi-Fi. In AI Studio, choose **Phone preview** to copy the current hotspot graph and display the Wi-Fi address and eight-digit pairing code. Enter the code on the phone. Keep the computer awake and the preview process running. Existing Windows rules already allow this Node executable; no firewall rules were modified during implementation. Local guest-network/client-isolation rules can still prevent another device connecting.
+
+The preview lists original captures and saved variations only, supports original/variation comparison and both viewpoints, and uses the same Kuula-style connections. Updated hotspot positions are copied when Phone preview is clicked again. New saved variations appear after reloading the phone page. No editing, provider credentials, raw originals, full-resolution masters, prompts, job records, cost ledger or editor APIs are served by port 3014.
+
+Pairing and sessions expire eight hours after starting the server. Restart the preview process to get a fresh code. Incorrect-code attempts are limited to eight per network address per 15 minutes; sessions are capped at twenty. Pairing uses an HttpOnly SameSite=Strict cookie. It is a temporary HTTP preview for your own trusted Wi-Fi, not an HTTPS production deployment or a link usable from cellular/other networks. Leave port 3013 loopback-only.

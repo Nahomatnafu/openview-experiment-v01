@@ -42,3 +42,11 @@ October 17, 2026. Integration owner: Codex; branch codex/studio-brush-blending.
 - Live paired plant test saved; $0.087234 for both images. Full-resolution verification: zero changed pixels outside painted regions, original source hashes unchanged.
 - Required checks passed: production build, typecheck, lint, seven application tests, thirteen studio tests. Desktop/browser phone widths and hotspot navigation checked. See ROOM101_BRUSH_BLENDING_VERIFICATION.md.
 - Pending: physical phone checks, secure phone preview, further cross-view geometry/occlusion/registration quality work. Earlier generated drafts retain their original artifacts; they were not silently replaced.
+
+## Blue table retest and phone preview
+
+October 17, 2026. Integration owner: Codex; branch codex/blue-table-phone-preview.
+
+- Complete: paired blue finish on original oval table, with chair-excluding masks and 4px soft edges; saved variation and verified unchanged pixels outside both table regions. Cost $0.087454 for both views.
+- Complete: separate read-only LAN phone viewer, pairing code and expiring session, original/variation comparison, shared navigation, Studio pairing dialog; no new dependencies, cloud publication, or firewall changes.
+- Checks: typecheck/lint/build, seven app tests and fifteen studio tests passed; paired LAN browser, portrait and landscape verified. Physical phone test requested from user, pending. See ROOM101_BLUE_TABLE_PHONE_VERIFICATION.md.
