@@ -1,0 +1,12 @@
+export function createImmersive({container,enter,exit,rotate,status,doc=document,screenObject=screen,onChange=()=>{}}){
+ let active=false,entering=false,previousFocus;
+ const say=text=>{status.textContent=text;};
+ function render(){doc.body.classList.toggle('immersive',active);enter.setAttribute('aria-pressed',String(active));exit.hidden=!active;onChange(active);}
+ async function leave(){if(!active)return;active=false;rotate.textContent='Landscape';delete rotate.dataset.locked;render();try{screenObject.orientation?.unlock?.();}catch{/* Some browsers do not implement orientation locking. */}try{if(doc.fullscreenElement===container)await doc.exitFullscreen();else if(doc.webkitFullscreenElement===container)doc.webkitExitFullscreen?.();}catch{/* The in-page layout can always exit independently. */}previousFocus?.focus?.();say('Drag to look around. Turn your phone for portrait or landscape.');}
+ async function start(){if(active||entering)return;entering=true;previousFocus=doc.activeElement;active=true;render();try{if(container.requestFullscreen)await container.requestFullscreen({navigationUI:'hide'});else if(container.webkitRequestFullscreen)await container.webkitRequestFullscreen();}catch{/* CSS immersive mode works when native fullscreen is unavailable. */}finally{entering=false;}if(active){exit.focus?.();say('Full screen. Turn your phone sideways, or tap Landscape.');}}
+ async function landscape(){if(!active)await start();if(!active)return;try{if(!screenObject.orientation?.lock)throw Error('Unavailable');await screenObject.orientation.lock('landscape');say('Landscape view. Tap Auto rotate to follow your phone again.');rotate.textContent='Auto rotate';rotate.dataset.locked='true';}catch{say('Turn your phone sideways for landscape. If needed, turn off your phone’s rotation lock.');}}
+ enter.onclick=start;exit.onclick=leave;rotate.onclick=async()=>{if(rotate.dataset.locked==='true'){try{screenObject.orientation?.unlock?.();}catch{/* No-op on unsupported browsers. */}rotate.textContent='Landscape';delete rotate.dataset.locked;say('Auto rotation enabled. Turn your phone to choose portrait or landscape.');}else await landscape();};
+ const changed=()=>{if(active&&!entering&&!doc.fullscreenElement&&!doc.webkitFullscreenElement)void leave();};
+ doc.addEventListener('fullscreenchange',changed);doc.addEventListener('webkitfullscreenchange',changed);doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&active)void leave();});
+ render();return{start,leave,landscape,isActive:()=>active};
+}

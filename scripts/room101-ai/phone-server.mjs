@@ -9,6 +9,15 @@ export function validateLinks(links) {
  for(const side of ['Right','Left']){const l=links?.[side];if(!l||!Number.isFinite(l.yaw)||Math.abs(l.yaw)>180||!Number.isFinite(l.pitch)||Math.abs(l.pitch)>90||!['kuula','classic','floor','wall'].includes(l.style))throw Error('Invalid phone tour connection.');}
  return structuredClone(links);
 }
+export function publicRooms(input){
+ if(!Array.isArray(input?.rooms)||input.rooms.length>10)throw Error('Invalid space catalog.');
+ return input.rooms.map(room=>{
+  if(room.id!=='usquare-apt329'||typeof room.name!=='string'||room.name.length>100||!Array.isArray(room.variants)||room.variants.length<1||room.variants.length>40)throw Error('Invalid space.');
+  const ids=new Set();const variants=room.variants.map(v=>{if(typeof v.id!=='string'||! /^(original|[a-f0-9-]{36})$/.test(v.id)||ids.has(v.id)||typeof v.name!=='string'||v.name.length>100)throw Error('Invalid version.');ids.add(v.id);return{id:v.id,name:v.name,kind:v.id==='original'?'original':'ai',views:Object.fromEntries(['Right','Left'].map(s=>{const viewer=v.views?.[s]?.viewer;if(typeof viewer!=='string'||!/^\/spaces\/usquare-apt329\/(Usquare_(08|09)_viewer|[a-f0-9-]{36}-(Right|Left)-viewer)\.jpg$/.test(viewer))throw Error('Invalid space image.');return[s,{viewer}];}))};});
+  if(!ids.has('original'))throw Error('Original version required.');
+  return{id:room.id,name:room.name,variants,links:room.links?validateLinks(room.links):null,positions:{Right:'08 · Bedroom',Left:'09 · Closet side'}};
+ });
+}
 export function makePhoneServer({repo, code, expiresAt, hosts, clock=Date.now}) {
  const fixture=path.join(repo,'private-fixtures/room101-white-chairs-v01'),dataDir=path.join(fixture,'ai-editor'),sessions=new Map(),attempts=new Map();
  const defaultLinks={Right:{yaw:-105,pitch:-30,style:'kuula'},Left:{yaw:90,pitch:-30,style:'kuula'}};
@@ -18,7 +27,8 @@ export function makePhoneServer({repo, code, expiresAt, hosts, clock=Date.now}) 
   const original={id:'original',name:'Original capture',kind:'original',views:Object.fromEntries(['Right','Left'].map(s=>[s,{viewer:'/photos/Room101_'+s+'_original_viewer_4096.jpg'}]))};
   const variants=[original,...saved.variations.map(v=>({id:v.id,name:v.name,kind:'ai',views:Object.fromEntries(['Right','Left'].map(s=>[s,{viewer:v.views[s].viewer}]))}))];
   let links=defaultLinks;try{links=validateLinks(JSON.parse(await fs.readFile(path.join(dataDir,'phone-share.json'),'utf8')).links);}catch(e){if(e.code!=='ENOENT')throw e;}
-  return {variants,links};
+  let extra=[];try{extra=publicRooms(JSON.parse(await fs.readFile(path.join(repo,'private-fixtures/spaces.json'),'utf8')));}catch(e){if(e.code!=='ENOENT')throw e;}
+  return {variants,links,rooms:[{id:'room101',name:'Executive Suites · Room 101',variants,links},...extra]};
  }
  return http.createServer(async(req,res)=>{
   try {
@@ -46,14 +56,15 @@ export function makePhoneServer({repo, code, expiresAt, hosts, clock=Date.now}) 
    else if(pathname==='/phone.css'||pathname==='/phone-login.mjs')file=path.join(here,pathname.slice(1));
    else if(!paired)return send(res,401,{error:'Pair this phone first.'});
    else if(pathname==='/api/tour')return send(res,200,await catalog());
-   else if(['/phone.mjs','/viewer.mjs'].includes(pathname))file=path.join(here,pathname.slice(1));
+   else if(['/phone.mjs','/viewer.mjs','/immersive.mjs'].includes(pathname))file=path.join(here,pathname.slice(1));
    else if(['/vendor/pannellum.js','/vendor/pannellum.css'].includes(pathname))file=path.join(repo,'public/vendor/pannellum',path.basename(pathname));
    else if(pathname==='/hotspots.css')file=path.join(repo,'scripts/room101-demo/hotspots.css');
    else {
-    const {variants}=await catalog();const allowed=variants.flatMap(v=>Object.values(v.views).map(x=>x.viewer));
+    const {rooms}=await catalog();const allowed=rooms.flatMap(r=>r.variants.flatMap(v=>Object.values(v.views).map(x=>x.viewer)));
     if(!allowed.includes(pathname))return send(res,404,{error:'Not found.'});
     if(/^\/photos\/Room101_(Right|Left)_original_viewer_4096\.jpg$/.test(pathname))file=path.join(fixture,path.basename(pathname));
     else if(/^\/assets\/[a-f0-9-]+-(Right|Left)-viewer\.jpg$/.test(pathname))file=path.join(dataDir,path.basename(pathname));
+    else if(/^\/spaces\/usquare-apt329\/(Usquare_(08|09)_viewer|[a-f0-9-]{36}-(Right|Left)-viewer)\.jpg$/.test(pathname))file=path.join(repo,'private-fixtures/usquare-apt329',path.basename(pathname));
     else return send(res,404,{error:'Not a preview image.'});
    }
    const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg'};

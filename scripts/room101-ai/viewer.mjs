@@ -1,5 +1,5 @@
 // Pannellum and its scene lifecycle stay inside this adapter.
-export function createTour(element,onError){
+export function createTour(element,onError,options={}){
  let viewer,scene,side,links,ready=false,pending=null;
  const scenes=new Set();
  const host=document.getElementById(element);
@@ -8,7 +8,7 @@ export function createTour(element,onError){
  function hotspot(){
   if(!viewer||!ready||!links)return;
   try{viewer.removeHotSpot('connection',scene);}catch{/* A new scene has no marker yet. */}
-  const l=links[side];
+  const l=links[side];if(!l)return;
   viewer.addHotSpot({id:'connection',yaw:l.yaw,pitch:l.pitch,cssClass:'loci-anchor',createTooltipFunc:anchor=>{
    const button=document.createElement('button');button.className='loci-marker '+l.style;button.setAttribute('aria-label','Walk to '+(side==='Right'?'Left':'Right')+' position');
    const ring=document.createElement('span');ring.className='loci-ring';button.append(ring);
@@ -23,7 +23,7 @@ export function createTour(element,onError){
   if(viewer&&scene===request.id){hotspot();return;}
   scene=request.id;ready=false;loading.hidden=false;
   if(!viewer){
-   viewer=window.pannellum.viewer(element,{default:{firstScene:scene,autoLoad:true,sceneFadeDuration:0,minHfov:40,maxHfov:100},scenes:{[scene]:{type:'equirectangular',panorama:request.url,yaw:side==='Right'?-60:-40,pitch:-8,hfov:defaultFov()}}});
+   viewer=window.pannellum.viewer(element,{default:{firstScene:scene,autoLoad:true,sceneFadeDuration:0,minHfov:40,maxHfov:100,showFullscreenCtrl:options.fullscreenControl!==false},scenes:{[scene]:{type:'equirectangular',panorama:request.url,yaw:side==='Right'?-60:-40,pitch:-8,hfov:defaultFov()}}});
    scenes.add(scene);
    viewer.on('load',()=>{setTimeout(()=>{ready=true;loading.hidden=true;hotspot();flush();},0);});
    viewer.on('error',()=>{setTimeout(()=>{ready=true;loading.hidden=true;onError();flush();},0);});

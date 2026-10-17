@@ -71,3 +71,13 @@ October 17, 2026. Branch codex/blue-walls-no-cabinets; integration owner Codex.
 - Two Nano Banana Pro calls, $0.490266 total, no retries; remained below the $1.50 round limit despite the user updating available credit to $13.
 - Verified both original and parent hashes unchanged, 4800×2400 output, distinct viewpoints, Studio navigation and phone catalog availability. No app source/dependency changes.
 - Remaining: photographer review of generated wall/floor texture and inherited cross-view detail differences. See ROOM101_BLUE_WALLS_VERIFICATION.md.
+
+## USquare bedroom, exports and phone fullscreen
+
+October 17, 2026. Branch codex/usquare-mobile-fullscreen; integration owner Codex.
+
+- Exported native 4800 x 2400 blue-wall/no-cabinet Room 101 JPEGs and byte-identical originals, plus a ZIP. Private files stay ignored.
+- Saved both USquare angles as a modern bedroom using Nano Banana Pro, $0.491124 total. Original hashes unchanged; cross-view furniture/art details still need review.
+- Added a private space selector and portrait/landscape fullscreen controls to the read-only phone tour. USquare navigation uses position switching until its graph is reviewed. No dependency changes.
+- Build, typecheck, lint, seven app tests and nineteen studio tests passed. Browser comparison, position switching and portrait fullscreen checked; landscape fullscreen has an in-app simulation scaling issue and requires a physical phone check.
+- See USQUARE_MOBILE_FULLSCREEN_VERIFICATION.md for exact limitations and verification. The operator AI editor is still Room 101-specific; production multi-space authoring remains a separate dependency.

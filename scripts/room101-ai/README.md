@@ -35,3 +35,9 @@ Run `npm run studio:phone` in a second terminal. It starts a separate read-only 
 The preview lists original captures and saved variations only, supports original/variation comparison and both viewpoints, and uses the same Kuula-style connections. Updated hotspot positions are copied when Phone preview is clicked again. New saved variations appear after reloading the phone page. No editing, provider credentials, raw originals, full-resolution masters, prompts, job records, cost ledger or editor APIs are served by port 3014.
 
 Pairing and sessions expire eight hours after starting the server. Restart the preview process to get a fresh code. Incorrect-code attempts are limited to eight per network address per 15 minutes; sessions are capped at twenty. Pairing uses an HttpOnly SameSite=Strict cookie. It is a temporary HTTP preview for your own trusted Wi-Fi, not an HTTPS production deployment or a link usable from cellular/other networks. Leave port 3013 loopback-only.
+
+## Spaces and fullscreen
+
+The paired phone viewer includes a Space selector when the ignored private-fixtures/spaces.json catalog is present. The USquare pilot includes both original captures and a modern-bedroom variation. Its connections are deliberately unset pending photographer review; use Position or Next position. The operator AI editor remains Room 101-specific.
+
+Tap Full screen for an immersive portrait view; turn the phone or tap Landscape for a horizontal view. Orientation locking depends on the device and browser. If it is unsupported, disable the phone rotation lock and turn it manually. Exit full screen restores the controls. Some browsers retain browser chrome when native fullscreen is unavailable. Physical-device fullscreen validation is pending; see docs/USQUARE_MOBILE_FULLSCREEN_VERIFICATION.md.
