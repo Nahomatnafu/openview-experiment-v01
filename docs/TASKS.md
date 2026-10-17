@@ -61,3 +61,13 @@ October 17, 2026. Integration owner: Codex; branch codex/nano-banana-room-variat
 - Cost $1.120320 including rejected attempts/corrections. Confirmed pilot total $1.881105; $2.50 remains reserved for reconciliation under the $10 cap.
 - Both viewpoints render in Studio; new variation and original comparison verified in paired phone page. Existing phone service was confirmed loading on physical phone by the user.
 - No app source/dependency changes. Remaining: exact artwork/furniture/plant consistency, geometry preservation, source-resolution fidelity and photographer review. See ROOM101_NANO_BANANA_VERIFICATION.md.
+
+
+## Blue walls and cabinet removal
+
+October 17, 2026. Branch codex/blue-walls-no-cabinets; integration owner Codex.
+
+- Complete: new variation from the previous Nano Banana Pro design, removing both brown cabinets/stands with their clutter and painting the room walls muted blue in both views.
+- Two Nano Banana Pro calls, $0.490266 total, no retries; remained below the $1.50 round limit despite the user updating available credit to $13.
+- Verified both original and parent hashes unchanged, 4800×2400 output, distinct viewpoints, Studio navigation and phone catalog availability. No app source/dependency changes.
+- Remaining: photographer review of generated wall/floor texture and inherited cross-view detail differences. See ROOM101_BLUE_WALLS_VERIFICATION.md.
