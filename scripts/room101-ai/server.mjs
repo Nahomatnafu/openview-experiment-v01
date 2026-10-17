@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { buildMask, maskWeight } from './mask.mjs';
 import { cameraForBox, uvToCrop, perspective, composite, validatePolygon, clamp } from './geometry.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -84,9 +85,8 @@ async function runEdit(job, body) {
             throw Error('Review both outlines before editing.');
         if (typeof body.prompt !== 'string' || body.prompt.trim().length < 5 || body.prompt.length > 1200 || typeof body.name !== 'string' || !body.name.trim() || body.name.length > 80)
             throw Error('Enter a variation name and a short edit instruction.');
-        for (const s of SIDES)
-            validatePolygon(body.polygons?.[s]);
-        const output = { id: job.id, name: body.name.trim(), kind: 'ai', objectId: selection.object.object_id, prompt: body.prompt, createdAt: new Date().toISOString(), model: EDITOR, views: {}, selection, polygons: body.polygons };
+        const masks = Object.fromEntries(SIDES.map(s => [s, buildMask(body.masks?.[s] || { polygon: validatePolygon(body.polygons?.[s]), strokes: [], feather: 12 })]));
+        const output = { id: job.id, name: body.name.trim(), kind: 'ai', objectId: selection.object.object_id, prompt: body.prompt, createdAt: new Date().toISOString(), model: EDITOR, views: {}, selection, polygons: body.polygons, masks: body.masks, blendVersion: 2, generationCost: 0 };
         let firstResult;
         for (const s of SIDES) {
             job.message = 'Editing ' + s + ' viewpoint…';
@@ -94,9 +94,17 @@ async function runEdit(job, body) {
             const crop = await fs.readFile(path.join(dataDir, path.basename(selection.views[s].crop)));
             const other = s === 'Right' ? 'Left' : 'Right';
             const otherCrop = await fs.readFile(path.join(dataDir, path.basename(selection.views[other].crop)));
-            const refs = [crop, otherCrop, ...(firstResult ? [firstResult] : [])].map(b => ({ type: 'image_url', image_url: { url: 'data:image/png;base64,' + b.toString('base64') } }));
-            const prompt = 'Edit target: image 1, a perspective crop of Room 101. Image 2 shows the SAME physical object from the other camera and is context only.' + (firstResult ? ' Image 3 is the finished edit from the first viewpoint: match its exact design, color and material while retaining image 1 camera perspective.' : '') + ' Selected object: ' + selection.object.label + '. Change requested: ' + body.prompt + '. Preserve camera, crop framing, geometry, all other objects, lighting, walls and background. Return ONE edited version of image 1. Do not combine panels, add labels, reposition the object or copy the reference camera. The approved polygon in normalized target coordinates is ' + JSON.stringify(body.polygons[s]) + '. Changes outside that polygon are discarded. Keep boundary pixels unchanged. This is a real photograph; preserve realism.';
+            const mask = masks[s];
+            const guideRaw = await sharp(crop).removeAlpha().raw().toBuffer();
+            for (let y=0;y<1024;y++) for(let x=0;x<1024;x++) { const a=mask.binary[Math.floor(y*mask.size/1024)*mask.size+Math.floor(x*mask.size/1024)]/255*.45, i=(y*1024+x)*3; for(let k=0;k<3;k++) guideRaw[i+k]=Math.round(guideRaw[i+k]*(1-a)+(k===0?255:30)*a); }
+            const guide=await sharp(guideRaw,{raw:{width:1024,height:1024,channels:3}}).png().toBuffer();
+            await fs.writeFile(path.join(dataDir,job.id+'-'+s+'-mask.png'),await sharp(Buffer.from(mask.alpha),{raw:{width:mask.size,height:mask.size,channels:1}}).png().toBuffer());
+            const refs = [crop, otherCrop, ...(firstResult ? [firstResult] : []), guide].map(b => ({ type: 'image_url', image_url: { url: 'data:image/png;base64,' + b.toString('base64') } }));
+            const prompt = 'Edit target: image 1, a real perspective photograph of Room 101. Image 2 shows the SAME physical object from the other camera and is context only.' + (firstResult ? ' Image 3 is the finished first viewpoint: match its exact object design, color, material, leaf structure and physical proportions while retaining image 1 camera perspective.' : '') + ' The LAST image is an editing guide: its red area marks permitted changes. It is not a design reference. Return image 1 edited with NO red overlay. Selected object: ' + selection.object.label + '. Requested change: ' + body.prompt + '. Preserve exact camera, framing, lens, straight lines, scale and all unselected objects. Integrate the replacement naturally into the photographed room with correct perspective, contact shadows, ambient light, reflections and occlusion behind foreground furniture. Reconstruct the old object and its shadow inside the painted area when removing it. Keep new geometry and its shadows comfortably inside the red region; retain original background near the region boundary for seamless blending. Do not move furniture or change architecture. Return ONE full square image; no collage, labels, borders, cutout, transparency or camera shift.';
             const r = await call('images', { model: EDITOR, prompt, input_references: refs, n: 1, quality: 'medium', aspect_ratio: '1:1' }, 1);
+            output.generationCost += r.usage.cost;
+            job.generationCost = output.generationCost;
+            await atomic(path.join(dataDir, 'jobs.json'), jobs);
             const b64 = r.data?.[0]?.b64_json;
             if (!b64 || b64.length > 40000000)
                 throw Error('Provider did not return a valid image.');
@@ -104,7 +112,8 @@ async function runEdit(job, body) {
             const meta = await sharp(generated).metadata();
             if (!['png', 'jpeg', 'webp'].includes(meta.format) || meta.width * meta.height > 20000000)
                 throw Error('Unsupported generated image.');
-            const patch = await sharp(generated).resize(1024, 1024, { fit: 'fill' }).removeAlpha().toColourspace('srgb').raw().toBuffer();
+            if (Math.abs(meta.width / meta.height - 1) > .02) throw Error('Provider changed the crop aspect ratio. Result rejected to avoid stretching the room.');
+            const patch = await sharp(generated).resize(1024, 1024, { fit: 'cover' }).removeAlpha().toColourspace('srgb').raw().toBuffer();
             const patchPng = await sharp(patch, { raw: { width: 1024, height: 1024, channels: 3 } }).png().toBuffer();
             if (s === 'Right')
                 firstResult = patchPng;
@@ -114,7 +123,7 @@ async function runEdit(job, body) {
             if (createHash('sha256').update(source).digest('hex') !== selection.views[s].sourceHash)
                 throw Error('Original changed since selection; reselect.');
             const decoded = await sharp(source).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
-            const result = composite(decoded.data, decoded.info.width, decoded.info.height, patch, 1024, 1024, selection.views[s].camera, body.polygons[s]);
+            const result = composite(decoded.data, decoded.info.width, decoded.info.height, patch, 1024, 1024, selection.views[s].camera, null, (x,y) => maskWeight(mask,x,y));
             if (result.changed === 0)
                 throw Error('No changed pixels were returned.');
             const master = job.id + '-' + s + '-master.png', viewer = job.id + '-' + s + '-viewer.jpg';
@@ -141,7 +150,7 @@ async function runEdit(job, body) {
 function json(res, value, status = 200) { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); }
 async function body(req) { let text = ''; for await (const chunk of req) {
     text += chunk;
-    if (text.length > 20000)
+    if (text.length > 600000)
         throw Error('Request too large.');
 } return JSON.parse(text); }
 const types = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png' };
@@ -217,13 +226,13 @@ http.createServer(async (req, res) => {
         let file;
         if (p === '/')
             file = path.join(here, 'index.html');
-        else if (['/app.mjs', '/viewer.mjs', '/style.css', '/geometry.mjs'].includes(p))
+        else if (['/app.mjs', '/viewer.mjs', '/style.css', '/geometry.mjs', '/mask.mjs', '/mask-editor.mjs'].includes(p))
             file = path.join(here, p.slice(1));
         else if (p === '/hotspots.css')
             file = path.join(repo, 'scripts/room101-demo/hotspots.css');
         else if (p.startsWith('/vendor/') && ['/vendor/pannellum.js', '/vendor/pannellum.css'].includes(p))
             file = path.join(fixture, 'vendor/pannellum', path.basename(p));
-        else if (p.startsWith('/assets/') && /^[a-f0-9-]+-(Right|Left)-(crop|edit|review|master|viewer).(png|jpg)$/.test(path.basename(p)))
+        else if (p.startsWith('/assets/') && /^[a-f0-9-]+-(Right|Left)-(crop|edit|review|master|viewer|mask).(png|jpg)$/.test(path.basename(p)))
             file = path.join(dataDir, path.basename(p));
         else if (p.startsWith('/photos/') && [...Object.values(originals), ...SIDES.map(s => 'Room101_' + s + '_original_viewer_4096.jpg')].includes(path.basename(p)))
             file = path.join(fixture, path.basename(p));

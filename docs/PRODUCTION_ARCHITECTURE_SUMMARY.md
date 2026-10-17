@@ -19,3 +19,6 @@ October 16, 2026. [Detailed technical plan](PRODUCTION_ARCHITECTURE.md).
 **Later:** floor-plan minimap, richer hotspots and analytics, guided video routes, then measured floor plans and real 3D animation using additional capture/geometry. Two panoramas alone are not a reliable 3D scan.
 
 **Approve next:** Supabase-first storage; existing-domain subdomains; original-preserving tile pipeline; operator-reviewed AI workflow. Review pricing separately in the business summary.
+
+### Latest demo improvement — October 17
+You can now brush the area to change and erase anything that must stay. New edits blend softly into the original; give replacements space for their new shape and shadow. A larger viewer and stacked phone layout make review easier. This improves the cutout problem, but realistic matching across angles still needs human review. Real-phone testing and secure sharing remain to do.

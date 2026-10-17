@@ -17,16 +17,18 @@ export function perspective(rgb, w, h, c, size = 1024) { const out = Buffer.allo
         for (let k = 0; k < 3; k++)
             out[i + k] = Math.round(color[k]);
     } return out; }
-export function composite(rgb, w, h, patch, pw, ph, c, polygon) { validatePolygon(polygon); const out = Buffer.from(rgb); let changed = 0, selected = 0; for (let y = 0; y < h; y++)
+export function composite(rgb, w, h, patch, pw, ph, c, polygon, weight) { if (!weight) validatePolygon(polygon); const out = Buffer.from(rgb); let changed = 0, selected = 0; for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
         const xy = uvToCrop((x + .5) / w, (y + .5) / h, c);
-        if (!xy || xy.some(n => n < 0 || n >= 1) || !inPolygon(...xy, polygon))
+        if (!xy || xy.some(n => n < 0 || n >= 1) || (!weight && !inPolygon(...xy, polygon)))
             continue;
+        const alpha = weight ? weight(...xy) : 1;
+        if (alpha <= 0) continue;
         selected++;
         const color = sample(patch, pw, ph, ...xy), i = (y * w + x) * 3;
         let diff = false;
         for (let k = 0; k < 3; k++) {
-            out[i + k] = Math.round(color[k]);
+            out[i + k] = Math.round(rgb[i + k] * (1 - alpha) + color[k] * alpha);
             diff ||= out[i + k] !== rgb[i + k];
         }
         if (diff)

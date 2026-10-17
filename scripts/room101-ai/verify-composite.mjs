@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import { buildMask, maskWeight } from './mask.mjs';
 import { uvToCrop, inPolygon, perspective } from './geometry.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), dir = path.join(repo, 'private-fixtures/room101-white-chairs-v01/ai-editor'), raw = process.env.OPENVIEW_RAW_DIR || 'C:/Users/15073/Pictures/OpenView x Executive Suites/Raw';
 const id = process.argv[2];
@@ -17,6 +18,7 @@ for (const side of ['Right', 'Left']) {
     const original = await sharp(src).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
     const output = await sharp(path.join(dir, path.basename(m.views[side].master))).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
     assert.deepEqual([output.info.width, output.info.height], [11904, 5952]);
+    const mask = m.masks?.[side] ? buildMask(m.masks[side]) : null;
     let outsideChanged = 0, insideChanged = 0;
     const { width: w, height: h } = original.info;
     for (let y = 0; y < h; y++)
@@ -25,7 +27,7 @@ for (const side of ['Right', 'Left']) {
             if (original.data[i] === output.data[i] && original.data[i + 1] === output.data[i + 1] && original.data[i + 2] === output.data[i + 2])
                 continue;
             const p = uvToCrop((x + .5) / w, (y + .5) / h, m.selection.views[side].camera);
-            if (p && inPolygon(...p, m.polygons[side]))
+            if (p && p.every(v=>v>=0&&v<1) && (mask ? maskWeight(mask,...p)>0 : inPolygon(...p, m.polygons[side])))
                 insideChanged++;
             else
                 outsideChanged++;

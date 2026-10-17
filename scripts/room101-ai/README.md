@@ -17,3 +17,13 @@ Original/white/art examples and saved variations share the same navigation links
 Limitations: no production auth, no cloud upload or billing, no brush/segmentation masks or holes, no inward edge feathering, no geometric reconstruction, no automatic consistency score, no published release workflow. Generated boundaries need close review. Local master storage can be large. Do not expose the process beyond loopback. Use the architecture and business documents as the production migration plan.
 
 Checks: npm run test:studio, npm run typecheck, npm run lint, npm test, npm run build. See docs/ROOM101_AI_VERIFICATION.md for actual results and outstanding issues.
+
+## Brush and blending update (October 17)
+
+The Studio now uses a painted edit region: Brush adds area, Erase protects foreground details, Undo restores the previous stroke, and Clear starts from scratch. Polygon tools remain under Outline tools. Paint space for the replacement shape and its contact shadow; do not trace only the old object silhouette. The red preview shows the inward feather. Edge softness is measured at a 1024-pixel crop; the mask is rasterized at 512 pixels and reprojected into the source panorama.
+
+The server validates both masks before any paid call, sends a red visual guide as the final reference image, and applies a smooth inward distance blend. This reference is prompting guidance, not a provider-enforced inpainting mask. Unpainted pixels and erased holes stay unchanged in the lossless master. Mismatched generated aspect ratios are rejected rather than stretched. A changed camera or altered foreground can still require rejecting and regenerating the edit.
+
+Costs shown in the footer are cumulative pilot spending and last-image cost. New draft reviews also show the combined cost for both image calls. The existing $10 cap and unresolved reservations remain enforced. Earlier saved edits retain their original compositing; improvements apply to new generations.
+
+The Kuula-style marker follows the supplied white ring / solid center reference. Legacy classic settings render with this style; hotspot coordinates are preserved. The viewer is taller, defaults to a narrower field of view, and phone layouts stack editing views. Phone-width browser verification does not validate real touch hardware. The server remains loopback-only; a secure phone preview with access control is a separate step. Do not expose the paid editing server directly to the internet.

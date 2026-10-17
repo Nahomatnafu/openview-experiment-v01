@@ -236,3 +236,11 @@ Phase 1: upload a measured floor-plan image, place viewpoint pins and show a min
 ### Measured Room 101 compression results
 
 Sharp JPEG 4:4:4 encoding, October 16: Right/Left at 4096 × 2048 quality 93 were 1.83/1.56 MB; quality 88 was 1.36/1.16 MB. At 7680 × 3840 quality 90 they were 4.11/3.48 MB. These are decimal MB, measured file sizes, not universal guarantees. The AI studio now uses the 4096 quality-93 originals for fairer viewing against its 4096 edited derivatives. This retains more spatial detail than the earlier 2560 quality-100 experiment within a similar size budget. Final visual/mobile acceptance and tiled delivery are still required. Run scripts/room101-ai/prepare-previews.mjs to reproduce without modifying originals.
+
+## October 17 quality refinement: painted regions and blend boundaries
+
+The local pilot now accepts per-view paint/erase strokes over detector proposals, with an explicit reviewed region, inward feather, and two-view design reference. Paint region includes room for replacement geometry and contact shadows; foreground occluders must be erased/protected. Server masks are validated before spending. The red guide is a model reference, not an API-enforced segmentation contract. Full-resolution outside-region pixel preservation is independently checked. Incorrect aspect ratios fail without stretching.
+
+This reduces hard polygon cut artifacts but does not establish general photorealistic or geometrically consistent room editing. Production acceptance still requires paired angle QA for object identity, physical scale, perspective, contact shadows, reflections and boundary continuity; reject camera drift. Next quality work: align generated output to the source, detect changes near protected edges, improve segmentation for foreground occlusion, offer crop enlargement and reusable edits with no new generation, and benchmark against a native masked inpainting endpoint where available. Do not silently expand a user-approved edit region.
+
+Mobile foundation: taller responsive viewport, narrower portrait camera field, stacked mask views, pointer events and 44px controls. Physical phone, orientation, memory pressure, touch brush ergonomics and secure authenticated preview remain release gates. The local paid editor stays bound to loopback.

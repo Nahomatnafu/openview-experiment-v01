@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "studio:ai": "node scripts/room101-ai/server.mjs",
-    "test:studio": "node --test scripts/room101-demo/demo-model.test.mjs scripts/room101-ai/geometry.test.mjs scripts/room101-ai/viewer.test.mjs"
+    "test:studio": "node --test scripts/room101-demo/demo-model.test.mjs scripts/room101-ai/geometry.test.mjs scripts/room101-ai/viewer.test.mjs scripts/room101-ai/mask.test.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.6",

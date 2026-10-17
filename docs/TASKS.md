@@ -33,3 +33,12 @@ October 16, 2026. Integration owner: Codex; branch codex/room101-ai-editor.
 - Expanded PRODUCTION_ARCHITECTURE.md and created BUSINESS_PRICING_AND_UPDATES.md plus separate simplified summaries. Proposed bundled size tiers supersede the earlier $150 + $59 pricing draft. No live website, Stripe products or production cloud accounts changed.
 - Checks: build/typecheck/lint, seven app tests, nine studio tests, local API restrictions, save/reload and full-resolution preservation. See ROOM101_AI_VERIFICATION.md for exact spend, measurements, remaining issues and audit notes.
 - Dependencies for production: tenant/auth storage migration, durable jobs/locking, segmentation/edge cleanup, billing lifecycle, backup restoration, mobile quality/tile delivery, photographer-confirmed graph and owner-approved prices/terms. Development-tool audit advisory has no patched braces release; runtime audit currently clean.
+
+## Brush selection and realistic blending refinement
+
+October 17, 2026. Integration owner: Codex; branch codex/studio-brush-blending.
+
+- Complete: painted/erased masks, inward feather, visual mask reference, aspect-ratio rejection, separate job/cumulative cost display, larger responsive viewer and supplied Kuula-style hotspot. No new dependency or application data-model migration.
+- Live paired plant test saved; $0.087234 for both images. Full-resolution verification: zero changed pixels outside painted regions, original source hashes unchanged.
+- Required checks passed: production build, typecheck, lint, seven application tests, thirteen studio tests. Desktop/browser phone widths and hotspot navigation checked. See ROOM101_BRUSH_BLENDING_VERIFICATION.md.
+- Pending: physical phone checks, secure phone preview, further cross-view geometry/occlusion/registration quality work. Earlier generated drafts retain their original artifacts; they were not silently replaced.
