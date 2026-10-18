@@ -1,5 +1,7 @@
 # OpenView production plan — plain-English review
 
+> October 18 follow-up: the reported first-view bed/floor pinch has been locally repaired in **Modern bedroom · repaired bed and floor** and checked in the 360 viewer. See [repair verification](USQUARE_NADIR_REPAIR_VERIFICATION.md). References below to the defective no-rug image describe the earlier variant; the broader P0 quality gate and photographer approval remain open. Claude’s first implementation assignment is the separate P1 foundation described in [the handoff](CLAUDE_CODE_HANDOFF.md).
+
 October 18, 2026. This is the proposed path to a client-ready service, not a claim that the demo is ready. [Detailed architecture](PRODUCTION_ARCHITECTURE.md) · [Build milestones and launch checklist](PRODUCTION_LAUNCH_PLAN.md) · [Pricing summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md).
 
 ## What we are building

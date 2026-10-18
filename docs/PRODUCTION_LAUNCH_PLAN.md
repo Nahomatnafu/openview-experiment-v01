@@ -1,5 +1,7 @@
 # OpenView: completion and controlled launch plan
 
+> October 18 follow-up: the reported first-view bed/floor pinch has been locally repaired in **Modern bedroom · repaired bed and floor** and checked in the 360 viewer. See [repair verification](USQUARE_NADIR_REPAIR_VERIFICATION.md). References below to the defective no-rug image describe the earlier variant; the broader P0 quality gate and photographer approval remain open. Claude’s first implementation assignment is the separate P1 foundation described in [the handoff](CLAUDE_CODE_HANDOFF.md).
+
 October 18, 2026. Proposed roadmap for owner review. Read [the short summary](PRODUCTION_ARCHITECTURE_SUMMARY.md) first; [architecture](PRODUCTION_ARCHITECTURE.md) defines contracts and security. The current demo is not production-ready. This document is a build plan, not authorization to purchase services, change DNS or charge clients.
 
 ## Decisions already established

@@ -1,5 +1,7 @@
 # OpenView production architecture
 
+> October 18 follow-up: the reported first-view bed/floor pinch has been locally repaired in **Modern bedroom · repaired bed and floor** and checked in the 360 viewer. See [repair verification](USQUARE_NADIR_REPAIR_VERIFICATION.md). References below to the defective no-rug image describe the earlier variant; the broader P0 quality gate and photographer approval remain open. Claude’s first implementation assignment is the separate P1 foundation described in [the handoff](CLAUDE_CODE_HANDOFF.md).
+
 Updated October 18, 2026. Draft implementation specification, not a production-readiness claim. Integration owner: Codex; branch codex/production-completion-plan. This revision supersedes the October 16 architecture and subsequent prototype notes where they conflict.
 
 Start with [the plain-English summary](PRODUCTION_ARCHITECTURE_SUMMARY.md). Delivery milestones and release gates are in [the completion plan](PRODUCTION_LAUNCH_PLAN.md). Commercial proposals remain in [business pricing](BUSINESS_PRICING_AND_UPDATES.md). No vendor accounts, DNS, live prices or production resources were changed by this planning task.

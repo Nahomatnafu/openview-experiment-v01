@@ -100,3 +100,11 @@ October 18, 2026. Branch codex/production-completion-plan; integration owner Cod
 - Recommended operating allowance $100–150/month plus variable usage, existing website/domain costs, payment fees and labor; pricing tiers remain proposals. Suggested controlled-pilot estimate 8–12 working weeks is conditional, not a committed date.
 - P1 cloud/account foundation can proceed independently of P0 research. Operator-only AI and three variations at signup remain confirmed requirements. Owner supplies account/site access, approves prices/terms/budgets and accepts the demo before live launch.
 - Documentation-only revision: validate local Markdown links, required coverage and git whitespace; runtime checks last passed on a6b3e26 and are not evidence of panorama realism. Push the reviewed planning branch to the private GitHub repository; no public deployment or billing changes.
+
+## Targeted nadir repair and Claude Code handoff
+
+October 18, 2026. Branch codex/usquare-nadir-repair; integration owner Codex.
+
+- Saved a localized downward-view repair as Modern bedroom · repaired bed and floor. Original hashes and second viewpoint preserved; zero lossless-master changes outside the selected mask. Eight geometry/mask tests and live viewer inspection completed. See USQUARE_NADIR_REPAIR_VERIFICATION.md. Wider P0 quality/photographer acceptance remains open.
+- Claude Code is assigned an isolated P1 tenant/account foundation slice on codex/claude-tenant-foundation, based on this branch. See CLAUDE_CODE_HANDOFF.md for scope, contracts, security checks and delivery. Schema/persistence/dependency proposals must be recorded before implementation and reviewed by Codex before integration. No concurrent shared-contract implementation is assigned to Codex in this handoff.
+- Codex retains review, merge and release ownership. Cloud provisioning, live billing, DNS changes and public launch are not part of this assignment.
