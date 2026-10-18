@@ -81,3 +81,12 @@ October 17, 2026. Branch codex/usquare-mobile-fullscreen; integration owner Code
 - Added a private space selector and portrait/landscape fullscreen controls to the read-only phone tour. USquare navigation uses position switching until its graph is reviewed. No dependency changes.
 - Build, typecheck, lint, seven app tests and nineteen studio tests passed. Browser comparison, position switching and portrait fullscreen checked; landscape fullscreen has an in-app simulation scaling issue and requires a physical phone check.
 - See USQUARE_MOBILE_FULLSCREEN_VERIFICATION.md for exact limitations and verification. The operator AI editor is still Room 101-specific; production multi-space authoring remains a separate dependency.
+
+## USquare rug removal and GitHub synchronization
+
+October 18, 2026. Branch codex/usquare-remove-rug; integration owner Codex.
+
+- Saved Modern bedroom · no rug for both USquare captures using the previous staging as input. Total cost $0.486272; both source originals and parent masters verified unchanged.
+- Kept the previous staging available; new variation appears last/default in the private space catalog. Fine texture changes remain possible with whole-image edits.
+- Typecheck, lint, production build, seven application tests and nineteen Studio tests passed. See USQUARE_NO_RUG_VERIFICATION.md.
+- Synchronize this branch and its five previously unpushed ancestor commits to the private GitHub repository. Property photos, local generation records and credentials remain excluded.
