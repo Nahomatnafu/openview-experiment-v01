@@ -1,5 +1,7 @@
 # Competitor pricing and OpenView website recommendations
 
+> Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
+
 Checked October 18, 2026. Prices are advertised snapshots, not quotes or a representative market survey. USD unless marked EUR; tax, travel, promotions, capture hardware and add-ons may differ. Dynamic pages were inspected in a browser where text extraction omitted prices. Proposed OpenView prices below are not approved or live.
 
 ## Findings that change positioning
@@ -51,33 +53,15 @@ Browser inspection of https://www.openviewhomes.com/ confirmed:
 
 Source: [live OpenView website](https://www.openviewhomes.com/), browser inspection on the date above. This was read-only, not an accessibility audit or a full site-code review.
 
-## Proposed offer structure
+## Current offer and economics — revised after owner feedback
 
-Retain an original-tour option for clients who only need a short-lived listing. Position the managed subscription for ongoing venues, apartments, conference suites and businesses. Don't imply a $125 one-time capture includes unlimited years of hosting, repeated photo visits, AI redesign or maintenance.
+The [current business strategy](BUSINESS_PRICING_AND_UPDATES.md) supersedes the earlier Room/six-view pricing and margin examples. Apartment is now a full two-bedroom/two-bathroom tour with up to 18 positions and three apartment-wide signup designs, starting at $69/month. Standard annual total is $828; $628 prepaid is the proposed first-year fixed-$200-off pilot, with $828 annual renewal. Neither the exact promotion nor live terms have been configured.
 
-**Proposal A — Original tour, from $249 once:** one local visit, up to 2,000 sq ft AND 10 viewpoints, finishing/hotspots, one original tour, share/embed/QR once the platform supports them, and three months hosting. Proposed renewal $99/year or $15/month, quoted before booking. No AI variations. Travel, extra spaces, reshoots and larger captures quoted. These are new test prices, not a change to existing agreements. For existing $125 customers, honor what was promised and clarify future hosting with consent; don't invent retroactive charges.
+Suite $149 and Venue $299 remain price hypotheses with expanded scope; full three-apartment Suite staging warrants a $199 pricing test. Up to 54 edited outputs per Apartment and 162 per three-apartment Suite must be costed before retries. Venue's starter cap is proposed as 7,500 interior sq ft/30 total positions, with up to six exterior positions included. Larger venues are quoted. See the canonical business plan for boundaries, official venue size evidence and current scenarios.
 
-**Proposal B — Managed original + design subscription:** retain the existing proposed tiers for pilot validation:
+Original-only capture remains a quoted alternative for customers without an ongoing need. The earlier $249 original-tour proposal was not approved or published, and is not the new main offer. Existing $125 customer agreements must be honored.
 
-| Tier | Limits (all apply) | Monthly on 12-month agreement | First year prepaid, 25% pilot discount | Annual renewal |
-| --- | --- | ---: | ---: | ---: |
-| Room | 1,000 sq ft; 1 space; 6 viewpoints | $79 | $711 | $948 |
-| Suite | 3,000 sq ft; 3 spaces; 15 viewpoints | $149 | $1,341 | $1,788 |
-| Venue | 7,500 sq ft; 6 spaces; 30 viewpoints | $299 | $2,691 | $3,588 |
-
-Include one initial capture visit, original tour, three operator-created design variations at signup for one designated design space (up to six views per variation), hosting while subscribed, client photo/hotspot tools, share/embed/QR and limited maintenance. Larger redesign scope and more variations are quoted; adding more spaces does not multiply the three-design allowance automatically. No new variations or photo visits each month. Call the designs included, rather than implying no labor cost. Require quality acceptance and define a remedy if an agreed design cannot be delivered; do not promise perfect AI output.
-
-For a proposed scope limit, include one consolidated revision round per design and up to 15 minutes/month of minor tour support, non-rollover. Defect correction is handled separately from requests for a new concept. These limits require owner approval and are not existing customer terms. Define local travel radius, scheduling, capture exclusions, cancellation/refunds, image rights, export, data retention and support response expectations in the quote.
-
-Use square footage to estimate the visit, plus viewpoint count and distinct design spaces to control production work. Two equal-area properties can require very different numbers of shots and revisions. Do not meter a small room's subscription by square foot every month as if area alone caused the ongoing cost.
-
-## Illustrative economics, not profit promises
-
-Original-tour example: $249 sale less domestic card processing ($7.52 at 2.9% + $0.30), four labor hours at $35 ($140), travel allowance $20 and delivery/hosting allocation $25 leaves about **$56.48** before fixed overhead, tax, equipment and unexpected revisions. At $125 with the same assumptions, the job loses about $63.93 before overhead. Time the pilot jobs; don't treat these assumptions as measured costs.
-
-Room first-year offer: $711 less combined Stripe subscription fee $25.90, eight onboarding/design hours at $35 ($280), travel $20, AI allowance $10, hosting/platform allocation $120/year and 15 minutes/month support at $35/hour ($105/year) leaves **$150.10** before remaining overhead/tax. Four extra correction hours consume $140 of that. The $120 allocation assumes enough customers to share the platform bill; with one client and $100–150/month platform cost, this offer loses money. Ten clients is a useful cost-allocation scenario, not a forecast. Reconcile these inputs with the detailed business plan before publishing prices.
-
-Limit the first-year discount to a small pilot cohort and show the full second-year renewal price. $711 is twelve months for nine months' price paid upfront, not a free trial. If customers want true month-to-month cancellation, charge a separately costed setup fee rather than funding the entire shoot from one payment. Don't hide a 12-month commitment behind a monthly price.
+The competitor observations above are dated research, not proof of willingness to pay for OpenView. Their software/capture fees should not be averaged with our managed monthly package. Validate the actual buyer segment, production time and recurring value with a few paid pilots after product readiness.
 
 ## Website changes matching the current UI
 
@@ -87,13 +71,13 @@ Keep the existing typography, green/lime palette, generous spacing, photography-
 2. **Hero:** keep the current capture message for the core service. Add an original-versus-concept demo below the hero rather than replacing everything with an AI promise. Suggested original copy: “Explore the space. Picture the possibilities.” Supporting copy: “A professionally captured tour, with optional design variations created and reviewed by OpenView.”
 3. **Demonstration:** one approved space with Original / Design 1 / Design 2 / Design 3, persistent AI concept label, matching viewpoint controls and clear Start tour button. Lazy-load the 360 viewer after a poster so the landing page stays fast. Use only client-approved public imagery.
 4. **Process:** retain the four existing steps; add a separate optional Design & review step explaining your operator-led service and client approval. Clarify that original capture turnaround and AI design delivery have separate timelines. Quote the latter until a reliable turnaround is measured.
-5. **Pricing:** keep the dark-green section. Add an Original tour card and a Managed spaces tab/section with Room/Suite/Venue. Put term, coverage and three-at-signup rule directly beside the price. Show monthly commitment and annual totals explicitly; avoid a fake “most popular” label before sales evidence. During pilot use “Request a quote” / “Join the pilot,” then enable checkout after terms and operations are ready.
+5. **Pricing:** keep the dark-green section. Add an Original tour card and a Managed spaces tab/section with Apartment/Suite/Venue. Put term, coverage and three-at-signup rule directly beside the price. Show monthly commitment and annual totals explicitly; avoid a fake “most popular” label before sales evidence. During pilot use “Request a quote” / “Join the pilot,” then enable checkout after terms and operations are ready.
 6. **Product UI:** use the same fonts/colors in the account area. Space cards lead to Tour / Designs / Share / Billing. Keep advanced controls in panels, give the viewer most of the screen, and make mobile controls large. Clients see image/hotspot controls and design approval; operators see model selection, prompt, mask, estimated/actual cost and publishing controls.
 7. **FAQ:** add what AI changes, whether visitors can see the original, number of included designs, what happens after cancellation, hosting duration, editing permissions, embeds/QR, extra shoot costs, smartphone support and separate delivery times. Do not claim measured floor plans, free-walk 3D, a dollhouse or real 3D animation from the current panorama viewer.
 8. **Trust/footer:** add reviewed privacy/service/cancellation terms, appropriate AI disclosure and a real support route. Avoid unverified “100% secure,” conversion guarantees or unsupported competitor claims.
 
 ## Review decisions and next work
 
-Owner decisions: keep Supabase Auth versus selecting Clerk; approve test pricing and service scope; choose first-year offer/commitment and hosting renewal; approve which sample room may be public. Codex recommendation is Supabase Auth + Stripe + owned-domain sharing, preserving the existing identity plan until Claude's work is reviewed.
+Owner decisions: keep Supabase Auth versus selecting Clerk; validate revised Apartment/Suite/Venue pricing and service scope; choose exact first-year offer/commitment and hosting renewal; approve which sample room may be public. Codex recommendation is Supabase Auth + Stripe + owned-domain sharing, preserving the existing identity plan until Claude's work is reviewed.
 
 No marketing copy, prices, DNS or accounts were changed. Next implementation after P1 contract review: secure publication links and embed/QR panel, then test-mode Stripe, then the website preview and approved live rollout. See [security/billing research](AUTH_BILLING_SECURITY_RESEARCH.md) and [sharing specification](SHARING_EMBEDS_QR_PLAN.md).

@@ -1,5 +1,7 @@
 # OpenView production plan — plain-English review
 
+> Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
+
 > October 18 follow-up: the reported first-view bed/floor pinch has been locally repaired in **Modern bedroom · repaired bed and floor** and checked in the 360 viewer. See [repair verification](USQUARE_NADIR_REPAIR_VERIFICATION.md). References below to the defective no-rug image describe the earlier variant; the broader P0 quality gate and photographer approval remain open. Claude’s first implementation assignment is the separate P1 foundation described in [the handoff](CLAUDE_CODE_HANDOFF.md).
 
 October 18, 2026. This is the proposed path to a client-ready service, not a claim that the demo is ready. [Detailed architecture](PRODUCTION_ARCHITECTURE.md) · [Build milestones and launch checklist](PRODUCTION_LAUNCH_PLAN.md) · [Pricing summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md).
@@ -56,7 +58,7 @@ Track estimates, reserved money, actual charges, failed attempts, operator time 
 
 Allow roughly **8–12 working weeks** for a controlled pilot with one focused engineer and your reviews, subject to account access and the AI quality problem. Re-estimate after the first two steps; this is not a fixed delivery promise.
 
-Budget **about $100–150/month** for the early production platform and a small test environment, plus AI, usage overages, payment fees, existing website/domain costs and labor. Development effort is separate. The existing $79/$149/$299 service tiers remain proposals, not approved live prices. We should measure real correction time before finalizing margins or advertising three designs.
+Budget **about $100–150/month** for the early production platform and a small test environment, plus AI, usage overages, payment fees, existing website/domain costs and labor. Development effort is separate. The existing $69/$149/$299 service tiers remain proposals, not approved live prices. We should measure real correction time before finalizing margins or advertising three designs.
 
 ## What you will need to approve or provide
 
@@ -66,3 +68,7 @@ Budget **about $100–150/month** for the early production platform and a small 
 - Test phones and a small pilot group once the demo passes the release checklist.
 
 My recommendation is to start with the geometry investigation and secure cloud foundation. Broad whole-room transformations stay experimental until they pass the same quality checks as smaller edits. Floor plans and actual 3D animation come after a dependable tour service.
+
+## Apartment business scope revision — October 18
+
+The [current business strategy](BUSINESS_PRICING_AND_UPDATES.md) replaces the old one-room/six-view limit with a full two-bedroom/two-bathroom apartment at $69/month, up to 18 original positions and three apartment-wide signup concepts (up to 54 changed-view outputs before retries). Larger Suite/venue limits, exact annual promotion and commitment terms remain subject to scope/cost validation. Runtime/security/quality gates remain unchanged. Store entitlement coverage from the accepted quote; never hard-code the superseded six-view designated-room rule.

@@ -125,3 +125,13 @@ October 18, 2026. Codex owns the review on codex/commercial-launch-research; iso
 - Saved REVIEW_INBOX.md and OWNER_DECISIONS_PENDING.md with all summaries/details, confirmed requirements and unanswered decisions. This records no new approvals.
 - Independently reproduced development test results and saved CLAUDE_TENANT_FOUNDATION_REVIEW.md. Findings: pre-existing permissive bucket not reconciled; service-role audit writes/deletes; inherited audit-sequence privileges. Known assigned-space editor mismatch requires contract resolution.
 - No implementation, dependency or lockfile edits, GitHub approval, merge, cloud migration, paid generation or deployment. Real Supabase/session/Storage verification remains open; no Docker/CLI/psql found on PATH.
+
+## Apartment strategy rewrite and owner decisions
+
+October 18, 2026. Codex owns codex/apartment-business-strategy; documentation only.
+
+- Rewrote BUSINESS_PRICING_AND_UPDATES.md and its summary for one full up-to-2-bedroom/2-bathroom apartment, $69/month, up to 18 positions and three apartment-wide signup designs (up to 54 changed-view outputs before retries). Expanded Suite to up to three apartments/3,000 combined sq ft or one 3,000 sq ft office suite, up to 54 positions; Venue starter coverage is 7,500 interior sq ft/30 positions with bounded exterior views.
+- Corrected annual promotion math: $828 standard, $690 with two months off, $621 with three, $628 with fixed $200 off. Added full-scope cost scenarios, Suite bundle comparison and demand-validation plan. Original-only quotes remain a secondary option.
+- Researched official venue sizes and Minnesota/IRS entity guidance; added LLC_AND_PAYMENT_SETUP.md. O'Ryan 2,500 sq ft remains unverified; the official FAQ states capacity/parking, not floor area.
+- Subsequent owner reply approved brand OpenView the Platform under openviewhomes.com, Supabase Auth, Stripe and the remaining business direction. Recorded current pilot $69/$149/$299 and $628 first-year Apartment direction in OWNER_DECISIONS_PENDING.md. $199 Suite remains an unselected comparison; do not silently change the price. Account details, public sample permissions, exact custom quotes and tests are outstanding inputs/actions, not repeated business approval requests.
+- Reconciled linked commercial/architecture documents. No application/schema/dependency/lockfile changes, paid generation, live prices, payments, DNS settings or entity filing. Validation is document links, pricing arithmetic, source checking and git whitespace; runtime checks are not rerun for documentation-only work.

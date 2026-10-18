@@ -62,3 +62,5 @@ For a temporary read-only phone tour on the same Wi-Fi, run `npm run studio:phon
 Start with [the plain-English production summary](docs/PRODUCTION_ARCHITECTURE_SUMMARY.md), then [milestones and acceptance gates](docs/PRODUCTION_LAUNCH_PLAN.md). The [architecture](docs/PRODUCTION_ARCHITECTURE.md) and [business summary](docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) distinguish proposed production work from the local demo. The USquare nadir defect is an open quality blocker; passing software tests does not certify generated geometry.
 
 For later owner review, start with [the review inbox](docs/REVIEW_INBOX.md), which links all summaries and the [unanswered decision list](docs/OWNER_DECISIONS_PENDING.md).
+
+The hosted product brand is **OpenView the Platform**, under openviewhomes.com. Supabase Auth and Stripe are selected. See the [revised apartment business summary](docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) and [recorded owner decisions/setup inputs](docs/OWNER_DECISIONS_PENDING.md).

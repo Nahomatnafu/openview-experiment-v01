@@ -1,12 +1,14 @@
 # OpenView commercial launch — quick review
 
+> Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
+
 October 18, 2026. Research and proposals only. Nothing has been purchased, deployed or changed on the live website. Claude continues the P1 database foundation; Codex will review and finalize integration.
 
 ## My recommendations
 
 **Login: keep Supabase Auth for launch.** It fits the database work already underway and supports MFA. Clerk is a credible option for prebuilt login/account screens, but it would change identity/session integration and add cost: Pro is $25/month, with MFA on the paid plan. A login vendor cannot guarantee no security issues. We still need tested client separation, protected photographs, secure sessions, backups and monitoring. [Clerk pricing](https://clerk.com/pricing), [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa).
 
-**Payments: use Stripe.** Customers accept recurring terms, enter payment details on Stripe and authorize future monthly or annual charges. We then connect payment status to their hosting entitlement. Stripe supplies a portal for payment-method changes and invoices. Failed payments need reminders/recovery, not instant image deletion. At standard US rates, estimate about **$3.14 in combined processing/Billing fees on a $79 subscription payment**; other charges can apply. Square is also viable, especially if you already use its tools. [Payments](https://stripe.com/pricing), [Billing](https://stripe.com/billing/pricing), [Square subscriptions](https://squareup.com/us/en/subscriptions).
+**Payments: use Stripe.** Customers accept recurring terms, enter payment details on Stripe and authorize future monthly or annual charges. We then connect payment status to their hosting entitlement. Stripe supplies a portal for payment-method changes and invoices. Failed payments need reminders/recovery, not instant image deletion. At standard US rates, estimate about **$2.78 in combined processing/Billing fees on a $69 subscription payment**; other charges can apply. Square is also viable, especially if you already use its tools. [Payments](https://stripe.com/pricing), [Billing](https://stripe.com/billing/pricing), [Square subscriptions](https://squareup.com/us/en/subscriptions).
 
 **Links, embeds and QR: keep them under your domain.** Proposed visitor address: tours.openviewhomes.com/t/EXAMPLE_ID. A permanent link points to the latest approved tour, so the same website embed and printed QR can survive future edits. No new domain or paid QR provider is needed. Add Copy link / Copy embed / Download QR in the client's Share panel. Unlisted means anyone with the link can view; private access needs a separate protected mode. These endpoints are planned, not live.
 
@@ -22,14 +24,13 @@ Our differentiation to prove: one managed service that captures the space and cr
 
 The live site says **from $125 per property**, up to ten panoramas, with hosting and 24-hour delivery; it does not define hosting duration in the pricing card. Keep its deep-green/lime design, Bricolage Grotesque headings and Instrument Sans styling. [OpenView](https://www.openviewhomes.com/).
 
-Proposed two-offer structure:
+The updated managed offer is **Apartment from $69/month**: one full two-bedroom/two-bathroom apartment, up to 18 panoramas and three apartment-wide designs at signup. The earlier $79/one-room/six-view limit is superseded. Standard annual total is $828; proposed fixed-$200-off pilot is $628 prepaid, then $828 annual renewal. Exact offer/commitment terms remain pending. See [the current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md).
 
-- **Original tour from $249 once:** up to 2,000 sq ft and ten viewpoints, one visit, original connected tour and three months hosting. Proposed ongoing hosting: $99/year or $15/month. No AI designs. Validate labor/margin before approving this new price; honor existing customer agreements.
-- **Managed spaces from $79/month:** retain the proposed Room $79 / Suite $149 / Venue $299 tiers, with a disclosed 12-month agreement and scope limits. Includes initial photography and three design variations at signup for one designated space, hosted while subscribed. More shoots/designs cost extra. Not three new designs every month.
+Suite remains a $149 hypothesis for up to three apartments/54 positions or a 3,000 sq ft office suite; $199 is recommended for testing full three-apartment design coverage. Venue remains a $299 hypothesis for 7,500 interior sq ft/30 positions, with agreed exterior views included in that count. These prices need actual labor validation. A separately quoted original-only option remains useful for short-lived listings.
 
-The first-year Room promotion remains $711 prepaid for twelve months, then $948 annual renewal. It is a limited pilot proposal, not a free trial. Design revision/support limits and cancellation terms need review. The detailed economics show why correction time matters: four unexpected labor hours can consume almost all of a discounted Room plan's illustrative margin.
+At full scope, Apartment can require 54 accepted edited panoramas, and three full apartments 162, before retries. The updated cost model shows the $628 pilot can lose money at ten production hours under its assumptions. Scope, quality, willingness to pay and renewal value must be measured. [Detailed business strategy](BUSINESS_PRICING_AND_UPDATES.md), [LLC/payment setup](LLC_AND_PAYMENT_SETUP.md).
 
-Add an approved Original / AI concept demo, a Client login link when ready, the new pricing choices, a clear design-review workflow and FAQs covering hosting/cancellation/AI limits. Keep original-tour delivery and AI-design delivery promises separate. During development use “Request a quote” or “Join the pilot”; do not sell unfinished features as live.
+Add an approved Original / AI concept demo, a Client login link when ready, the revised pricing choices and FAQs. Keep original-tour delivery and AI-design delivery promises separate. No live copy or prices were changed.
 
 ## What happens next
 

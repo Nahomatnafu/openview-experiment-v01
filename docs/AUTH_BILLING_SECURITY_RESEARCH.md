@@ -1,5 +1,7 @@
 # Login, recurring payments and production security
 
+> Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
+
 Research checked October 18, 2026. Proposed implementation decisions, not deployed behavior. Codex owns this research; Claude owns the isolated P1 database foundation. No credentials, account purchases, migrations, dependencies or live billing were changed.
 
 ## Recommended decision
@@ -46,10 +48,10 @@ Sources: [Stripe Payments](https://stripe.com/pricing), [Stripe Billing](https:/
 
 | Charge | Estimated Stripe combined fee | Estimated Square fee at 3.3% + $0.30 |
 | --- | ---: | ---: |
-| $79 monthly | $3.14 | $2.91 |
+| $69 monthly | $2.78 | $2.58 |
 | $149 monthly | $5.66 | $5.22 |
 | $299 monthly | $11.06 | $10.17 |
-| $711 first-year prepayment | $25.90 | $23.76 |
+| $628 proposed first-year prepayment | $22.91 | $21.02 |
 
 The differences at this scale are smaller than manual support cost. Prefer the billing system that correctly keeps account entitlements, renewals and cancellations synchronized. Use one provider for the pilot.
 
@@ -63,7 +65,7 @@ Proposed entitlement lifecycle: pending checkout → paid/active → past-due gr
 
 Use Stripe's customer portal for authorized billing contacts to update payment methods, obtain invoices and manage the permitted subscription actions. Generate its session server-side after checking tenant billing permission. The exact customer must come from our mapping, not a browser-provided Stripe ID. [Customer portal](https://docs.stripe.com/customer-management).
 
-The annual offer means twelve months of service for nine months' price, paid upfront in year one; not three months of free unlimited AI. Create a reviewed first-year-only promotion with the full renewal price shown, and confirm the second-year amount in tests. Three signup variations are a separate one-time entitlement ledger, not reset on renewal or by duplicate webhooks. Photography scheduling and publication approval remain distinct from successful payment.
+The revised Apartment promotion is proposed as $628 paid upfront for twelve months, exactly $200 off $828; it is not exactly three free months or a free unlimited-AI trial. Create a reviewed first-year-only promotion with the full renewal price shown, and confirm the second-year amount in tests. Three signup variations are a separate one-time entitlement ledger, not reset on renewal or by duplicate webhooks. Photography scheduling and publication approval remain distinct from successful payment.
 
 ## Setup, tests and side-work ownership
 

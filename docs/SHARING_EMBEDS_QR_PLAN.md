@@ -1,5 +1,7 @@
 # Permanent tour links, embeds and QR codes
 
+> Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
+
 October 18, 2026. Implementation proposal; no domains, public links or QR endpoints have been deployed. Coordinate persistence contracts with Claude's P1 foundation before coding.
 
 ## Domain and link design

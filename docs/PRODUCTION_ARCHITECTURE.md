@@ -1,5 +1,7 @@
 # OpenView production architecture
 
+> Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
+
 > October 18 follow-up: the reported first-view bed/floor pinch has been locally repaired in **Modern bedroom · repaired bed and floor** and checked in the 360 viewer. See [repair verification](USQUARE_NADIR_REPAIR_VERIFICATION.md). References below to the defective no-rug image describe the earlier variant; the broader P0 quality gate and photographer approval remain open. Claude’s first implementation assignment is the separate P1 foundation described in [the handoff](CLAUDE_CODE_HANDOFF.md).
 
 Updated October 18, 2026. Draft implementation specification, not a production-readiness claim. Integration owner: Codex; branch codex/production-completion-plan. This revision supersedes the October 16 architecture and subsequent prototype notes where they conflict.
@@ -208,3 +210,7 @@ Later roadmap: supplied measured floor-plan images and viewpoint pins; reviewed 
 ## October 18 commercial research addendum
 
 Read [the quick commercial summary](COMMERCIAL_LAUNCH_SUMMARY.md), [authentication and billing decision](AUTH_BILLING_SECURITY_RESEARCH.md), [sharing/embed/QR specification](SHARING_EMBEDS_QR_PLAN.md) and [competitor/site review](COMPETITOR_PRICING_AND_WEBSITE_REVIEW.md). These add current pricing evidence and proposed implementation details. Supabase Auth remains the recommended baseline; Clerk is an evaluated alternative, not an applied contract change. Existing managed tiers remain proposals, and an additional original-tour option is proposed for approval. No live price, DNS, payment or account changes were made.
+
+## Apartment business scope revision — October 18
+
+The [current business strategy](BUSINESS_PRICING_AND_UPDATES.md) replaces the old one-room/six-view limit with a full two-bedroom/two-bathroom apartment at $69/month, up to 18 original positions and three apartment-wide signup concepts (up to 54 changed-view outputs before retries). Larger Suite/venue limits, exact annual promotion and commitment terms remain subject to scope/cost validation. Runtime/security/quality gates remain unchanged. Store entitlement coverage from the accepted quote; never hard-code the superseded six-view designated-room rule.

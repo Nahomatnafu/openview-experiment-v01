@@ -1,44 +1,43 @@
-# OpenView owner decisions awaiting review
+# OpenView the Platform — decisions and remaining setup
 
-Saved October 18, 2026. These are open choices preserved for later; this is not a request to answer them all now. “Recommended” means Codex's proposal, not your approval. No new account purchases or live changes are implied.
+Updated October 18, 2026. The owner selected the platform brand, Supabase and Stripe, and said “All the other things I agree with.” This records agreed business direction, preserving the latest $69/full-apartment revision. It does not certify engineering checks, create vendor accounts, execute legal filings or invent missing personal/client details. You do not need to repeat approvals already recorded here.
 
-## Requirements you already confirmed
+## Confirmed product requirements
 
-- Product name OpenView; existing website/domain openviewhomes.com. Continue developing the private OpenView repository.
-- Clients may upload/replace images and edit hotspots. You retain AI creation for now; clients do not get AI generation controls.
-- Three design variations **at signup**, hosted while subscribed. This is not three new variations every month. More variations are paid extras.
-- Preserve originals, compare designs across the same room's viewpoints, save separate variations, use the supplied white ring hotspot appearance, support red object selection/manual brushing and prompt-based edits.
-- Phone viewing must support a tall portrait experience and landscape/fullscreen where the browser supports it. A previous local phone tour loaded successfully on your physical phone; full production/mobile acceptance remains open.
-- Approved initial paid model-comparison cap: $10 total. Your later $13 OpenRouter balance is available credit, not permission for unlimited future experiments. New budgets need a clear amount/scope. The latest recorded confirmed pilot spend is $3.484839 with $2.50 earlier reservations awaiting reconciliation.
-- Keep documentation/GitHub synchronized. Claude contributes on a separate branch; Codex reviews and finalizes.
+- **OpenView the Platform** is the standalone hosted tour/AI product under **openviewhomes.com**, with the existing visual identity. Proposed app.openviewhomes.com and tours.openviewhomes.com implement the approved domain approach when deployed. Keep the repository name; a product brand is not a new legal entity.
+- **Supabase Auth** is selected for login, with Supabase Postgres/private Storage. Keep the implementation consistent with Claude's foundation work. Clerk is no longer an open provider decision.
+- **Stripe** is selected for hosted checkout, recurring billing and the customer portal. Square remains research history, not a pending launch choice.
+- Clients manage photos/hotspots; operators create AI variations and publish approved versions. Three designs are created at signup and hosted while subscribed; no monthly reset. Preserve originals, clearly label AI concepts, use the supplied white rings, manual/red selection and prompting.
+- Support full portrait/landscape phone viewing with browser-appropriate fullscreen; public links/embeds/QR use the owned domain. A prior local phone load succeeded, but production/cellular/device tests are still required.
+- Claude contributes separately; Codex reviews/finalizes. Keep documents and GitHub synchronized.
 
-## Commercial choices still awaiting an explicit answer
+## Decision register
 
-| ID | Decision | Current proposal / what an answer would settle | Status |
-| --- | --- | --- | --- |
-| D01 | Login provider | Keep Supabase Auth for launch. Clerk is an alternative with identity/session migration and potential $25/month Pro cost for MFA. | Awaiting owner choice; no switch made |
-| D02 | Payment provider | Stripe Checkout + Billing + customer portal; Square remains viable. | Awaiting owner choice; no live payment setup |
-| D03 | Managed plan prices | Room $79 / Suite $149 / Venue $299 monthly, subject to coverage/viewpoint limits and cost validation. | Awaiting approval or revisions |
-| D04 | Original-only offer | Add an original tour from $249 once, up to 2,000 sq ft AND ten viewpoints, three months hosting; proposed continuation $99/year or $15/month. This is an additional option, not an approved replacement of the current $125 offer. | Awaiting approval or revisions |
-| D05 | Service commitment | Photography included in monthly plans with a disclosed 12-month agreement. A truly cancellable month-to-month alternative needs a separately costed setup fee. | Awaiting preferred structure and reviewed terms |
-| D06 | Annual pilot promotion | Twelve months for nine months' price, prepaid in year one; Room example $711 then $948 annual renewal. Proposed limited first-five-client offer. | Awaiting final discount, eligibility and renewal terms |
-| D07 | Included design scope | Three signup designs for one designated design space, up to six views per design; not multiplied by every room in a larger package. Extra simple two-view design proposed from $79, larger work quoted. | Signup timing confirmed; scope/extra prices pending |
-| D08 | Revisions and maintenance | Proposed one consolidated revision round per design and 15 minutes/month minor support, non-rollover. Extra concepts, visits and substantial changes quoted. | Awaiting scope approval |
-| D09 | Capture and delivery scope | Local travel radius, extra area/viewpoint charges, reshoots, room preparation and original-versus-AI turnaround. Retain only delivery promises we can meet. | Awaiting limits and schedule |
-| D10 | Hosting and cancellation | Proposed seven-day failed-payment grace, then suspend public viewing; define retention/export/deletion/refund policies and end-of-term handling. | Awaiting policy and service-term review |
-| D11 | Production spending | Approximately $100–150/month platform/test-environment allowance, plus AI, usage, processing, existing domain/site costs and labor. Decide alerts and hard limits. Clerk would add cost if chosen outside that allowance. | Awaiting approved operating budget/accounts |
-| D12 | New AI comparison budget | Approve models and a per-run/monthly ceiling before more paid experiments; reconcile old reservations. | No new spending approval recorded |
-| D13 | Public demo and media rights | Choose approved Room 101/USquare examples, accept image quality, and confirm property/AI-processing/public-marketing permissions. | Awaiting visual acceptance and permitted samples |
-| D14 | Website and domain rollout | Keep the current design; proposed app.openviewhomes.com and tours.openviewhomes.com, client login, original/AI examples, pricing/FAQ updates. Root /t/ redirects need website-host support. | Awaiting final copy/prices and deployment access |
-| D15 | Business/account setup | Choose business/entity approach with appropriate advice; provide provider verification and bank/tax information directly to the provider. LLC formation and EIN issuance are separate steps. | Owner-managed setup pending; never send sensitive details in chat |
-| D16 | Client approval contacts and privacy | Name authorized approvers; choose public/unlisted/restricted tours and approved embed websites per client; approve relevant privacy/AI terms. | Awaiting client-specific decisions |
+| ID | Recorded choice | What still needs implementation or actual input |
+| --- | --- | --- |
+| D01 | Supabase Auth, with operator MFA and tenant isolation | Real account/project access, session UI and end-to-end security tests |
+| D02 | Stripe Checkout/Billing/customer portal | Owner business verification, account access, sandbox lifecycle tests and live activation |
+| D03 | Apartment $69/month; Suite $149/month; Venue $299/month as working pilot starting prices | Measure cost and demand; $199 Suite is only an unselected comparison. Quote larger/custom scope. |
+| D04 | Keep an original-only alternative available for customers without recurring design needs; earlier $249 capture / three-month hosting and $99/year or $15/month continuation is an agreed quote starting point | Confirm specific scope in the quote; it is secondary to the new managed offer, not a live advertised price |
+| D05 | Monthly managed service includes initial photography under a disclosed 12-month commitment, with no separate initial shoot fee | Final service/cancellation wording and enforceability review before sale; do not silently collect an unagreed termination fee |
+| D06 | Working Apartment pilot: $628 first year prepaid, exactly $200 off $828; standard annual renewal $828; limit initial promotion to first five pilot clients | Implement a first-year-only discount and disclose renewal accurately. Suite/Venue annual promotions were not numerically specified; quote them. |
+| D07 | Apartment covers full up-to-2-bedroom/2-bathroom layout, up to 18 positions and three apartment-wide looks: up to 54 edited outputs before retries. Suite draft covers up to three apartments within 3,000 sq ft combined OR a 3,000 sq ft office suite, up to 54 positions and three coordinated design sets. Venue: 7,500 interior sq ft/30 positions, up to six agreed exterior positions within that count. | Confirm actual capture map, area, covered units and concept complexity per client. The old one-room/six-view restriction is superseded. |
+| D08 | One consolidated revision round per look; 15/30/60 minutes monthly minor assisted changes for Apartment/Suite/Venue, non-rollover; quoted additional work | Implement clear scope tracking; use $60/hour as an extra-work quote anchor and never charge unaccepted work |
+| D09 | Working 20-mile local capture radius, separate original/AI delivery schedule, two-business-day support acknowledgement | Owner service base/address and actual availability; no universal 24-hour AI promise |
+| D10 | Seven-day failed-payment grace; 30-day termination export window; archive up to 90 days before notified deletion; rejected/intermediate outputs 30 days subject to holds | Translate into reviewed terms and tested retention/export/deletion jobs; preserve paid-through access and legal holds |
+| D11 | Agreed planning allowance about $100–150/month for early production and a small test environment, plus variable AI/traffic/payment fees and labor | Actual vendor access, configuration and invoices; use alerts/limits. No paid account has been opened here. |
+| D12 | Budgeted operator-only AI experiments, no uncontrolled retries. Existing explicit initial pilot cap remains $10 total. | Latest recorded confirmed spend $3.484839 and earlier held $2.50 require reconciliation; $13 account credit is not a new spending ceiling. No new generation or numerical future comparison budget was requested. |
+| D13 | Client permission and photographer/quality acceptance before publishing any public example | Identify actual approved Room 101/USquare assets and image/public-marketing rights; plan agreement is not a specific image acceptance |
+| D14 | Keep the website identity/domain; add the standalone platform, approved demo, client login and matching price/FAQ/terms updates | Marketing repository/host/DNS access and preview; changes are not yet live |
+| D15 | Proceed with the LLC/business-setup planning approach, using Minnesota as a working assumption, then appropriate EIN/bank/bookkeeping/Stripe setup | Confirm actual jurisdiction, ownership/legal name and adviser/filing details. No LLC application, payment or tax election has been made. Sensitive information goes directly to official providers. |
+| D16 | Named client approvers, review-before-publication, public/unlisted/restricted sharing and per-client embed permissions | Real people, authorized sites and permissions for each customer; default private until a release is approved |
 
-Coverage limits behind D03: Room 1,000 sq ft/one space/six viewpoints; Suite 3,000 sq ft/three spaces/15 viewpoints; Venue 7,500 sq ft/six spaces/30 viewpoints. All limits apply. These are test proposals, not prices configured in a payment provider.
+## Cost and readiness are still evidence questions
 
-## Engineering decisions and gates owned by Codex
+Approval of a pilot offer does not prove profit or customer demand. The new [cost scenarios](BUSINESS_PRICING_AND_UPDATES.md) show the $628 promotion can lose money when correction time reaches ten hours under the stated assumptions. Track actual work and revise after pilot evidence. Likewise, agreeing to Supabase does not mean Claude's migrations, real sign-in, MFA, Storage or tenant separation are verified. Codex's [PR review](CLAUDE_TENANT_FOUNDATION_REVIEW.md) and production gates still apply.
 
-These do not require you to design database rules. Codex will review Claude's shared contracts, resolve assigned-space editor access, audit behavior and operator/admin boundaries, and document the server-runtime migration. Real Supabase Auth/Storage/session tests, backup/restore and physical mobile checks remain launch gates. General approval of the plan does not certify those tests or authorize merging unverified security changes.
+## Dated decision log
 
-## Decision log
-
-No new answers recorded in this document yet. When you reply, record ID, answer, date and any limits; keep superseded proposals as history rather than treating them as accepted.
+- October 18: owner replaced one Room/1,000 sq ft/six-view/$79 package with a full Apartment at $69/month, up to two bedrooms/two bathrooms and 18 panoramas, including apartment-wide signup variations. Expanded Suite/office interpretation and requested venue/LLC research.
+- October 18, subsequent reply: owner named the hosted product **OpenView the Platform**, selected **Supabase** and **Stripe**, and agreed to the other business direction. Recorded the current $69/$149/$299 working prices and $628 first-year Apartment draft; retained $199 Suite as an unselected comparison rather than changing price by implication.
+- Still-needed entries above are missing inputs, exact custom quotes, account actions or verification evidence. They are not requests to approve the same business direction again.

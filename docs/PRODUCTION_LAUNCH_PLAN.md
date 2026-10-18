@@ -1,5 +1,7 @@
 # OpenView: completion and controlled launch plan
 
+> Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
+
 > October 18 follow-up: the reported first-view bed/floor pinch has been locally repaired in **Modern bedroom · repaired bed and floor** and checked in the 360 viewer. See [repair verification](USQUARE_NADIR_REPAIR_VERIFICATION.md). References below to the defective no-rug image describe the earlier variant; the broader P0 quality gate and photographer approval remain open. Claude’s first implementation assignment is the separate P1 foundation described in [the handoff](CLAUDE_CODE_HANDOFF.md).
 
 October 18, 2026. Proposed roadmap for owner review. Read [the short summary](PRODUCTION_ARCHITECTURE_SUMMARY.md) first; [architecture](PRODUCTION_ARCHITECTURE.md) defines contracts and security. The current demo is not production-ready. This document is a build plan, not authorization to purchase services, change DNS or charge clients.
@@ -91,7 +93,7 @@ No cross-tenant disclosure, lost acknowledged save, duplicate uncontrolled paid 
 | Email | Branded transactional sender | Sender domain/contact, DNS authorization and support inbox |
 | AI | Server-only OpenRouter key; operator-controlled comparison | Provider/data-processing terms and client permission, approved model allowlist and budget; reconcile $2.50 held usage |
 | Review/publish | Client approves design; operator publishes | Named approver per client; explicit exception policy for photographer-owned samples |
-| Service pricing | Existing $79/$149/$299 proposals, not active prices | Final tiers/caps, annual promotion, travel/maintenance/revision scope and cancellation terms |
+| Service pricing | Revised Apartment $69 / Suite $149 / Venue $299 hypotheses; full three-apartment Suite $199 test, not active prices | Final tiers/caps, annual promotion, travel/maintenance/revision scope and cancellation terms |
 | Billing/legal | Stripe-hosted onboarding and payments | Business/entity/tax details, bank and identity verification directly in Stripe; professional review as needed |
 | Rights/privacy | Capture and AI processing rights, separate marketing consent | Client terms, retention/export/deletion policies, approved sample images |
 | Devices/pilot | 3–5 invited clients | Test phones and nominated pilot clients; written demo acceptance |
@@ -113,3 +115,7 @@ Use a small issue/PR per milestone slice, with links back to acceptance rows and
 Before migration, export current local originals, accepted masters, asset hashes, viewpoint/graph metadata and provenance. Keep the local copy. Import through a one-time authenticated job that verifies counts/hashes and does not expose private fixtures in a build. Do not migrate JSON ledger files as authoritative payment state without reconciliation. Link old experiment IDs to new UUIDs in migration records.
 
 Maintain a release checklist, model evaluation register, spend report and incident/restore runbook. Update verification notes when a user finds a missed defect; never treat a previous passing screenshot as permanent certification. Launch review includes owner signoff and a tested rollback. No live website or account configuration was changed by this planning revision.
+
+## Apartment business scope revision — October 18
+
+The [current business strategy](BUSINESS_PRICING_AND_UPDATES.md) replaces the old one-room/six-view limit with a full two-bedroom/two-bathroom apartment at $69/month, up to 18 original positions and three apartment-wide signup concepts (up to 54 changed-view outputs before retries). Larger Suite/venue limits, exact annual promotion and commitment terms remain subject to scope/cost validation. Runtime/security/quality gates remain unchanged. Store entitlement coverage from the accepted quote; never hard-code the superseded six-view designated-room rule.

@@ -1,6 +1,6 @@
-# OpenView review inbox
+# OpenView the Platform review inbox
 
-Saved October 18, 2026. This is the starting page for later review. All documents below are saved in this private repository. A written recommendation is not an approved price, purchased service or deployed feature. You do not need to answer everything now.
+Saved October 18, 2026. This is the starting page for later review. All documents below are saved in this private repository. The owner has now approved the business direction, chosen Supabase/Stripe and named the product OpenView the Platform; the decision record distinguishes this from purchased services and deployed/verified features. You do not need to answer everything now.
 
 ## Read these first
 
@@ -9,13 +9,14 @@ Saved October 18, 2026. This is the starting page for later review. All document
 | [Production summary](PRODUCTION_ARCHITECTURE_SUMMARY.md) | How the finished service works, quality expectations and platform budget |
 | [Commercial summary](COMMERCIAL_LAUNCH_SUMMARY.md) | Login, subscriptions, competitors, permanent links/QR and website/pricing proposals |
 | [Business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) | Proposed packages, included work, annual offer and basic business setup |
-| [Unanswered decisions](OWNER_DECISIONS_PENDING.md) | Choices still awaiting your response, with recommendations and confirmed requirements separated |
+| [Decisions and remaining setup](OWNER_DECISIONS_PENDING.md) | Your choices recorded, with missing account/client details and verification steps identified |
 | [Milestones and launch checklist](PRODUCTION_LAUNCH_PLAN.md) | Build order and the evidence needed before clients use it |
 
 ## Detailed documents, when you want them
 
 - [Production architecture](PRODUCTION_ARCHITECTURE.md): accounts/permissions, storage, quality, revisions, jobs, approvals, mobile delivery and operations.
-- [Business pricing and updates](BUSINESS_PRICING_AND_UPDATES.md): scope, costs and assumptions.
+- [Business pricing and updates](BUSINESS_PRICING_AND_UPDATES.md): revised full-apartment scope, costs, demand validation and venue research.
+- [LLC and payment setup](LLC_AND_PAYMENT_SETUP.md): Minnesota entity, EIN, banking, tax and payment-account steps.
 - [Login, recurring payments and security research](AUTH_BILLING_SECURITY_RESEARCH.md): Supabase versus Clerk, Stripe versus Square, account setup and security/payment tests.
 - [Share links, embeds and QR plan](SHARING_EMBEDS_QR_PLAN.md): owned-domain URLs, visibility/revocation, client sharing panel and mobile/embed checks.
 - [Competitor and website review](COMPETITOR_PRICING_AND_WEBSITE_REVIEW.md): actual advertised prices, hosting, AI competitors, observed OpenView branding and proposed website changes.
