@@ -11,7 +11,8 @@
     "test": "vitest run",
     "studio:ai": "node scripts/room101-ai/server.mjs",
     "test:studio": "node --test scripts/room101-demo/demo-model.test.mjs scripts/room101-ai/geometry.test.mjs scripts/room101-ai/viewer.test.mjs scripts/room101-ai/mask.test.mjs scripts/room101-ai/phone-server.test.mjs scripts/room101-ai/immersive.test.mjs",
-    "studio:phone": "node scripts/room101-ai/phone-server.mjs"
+    "studio:phone": "node scripts/room101-ai/phone-server.mjs",
+    "test:db": "vitest run --config vitest.db.config.mts"
   },
   "dependencies": {
     "dexie": "^4.4.6",
@@ -22,12 +23,15 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
     "@types/node": "^22.20.4",
+    "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.4.0",
     "fake-indexeddb": "^6.2.5",
+    "pg": "8.23.1",
     "typescript": "^5",
     "vitest": "^5.0.1"
   }
