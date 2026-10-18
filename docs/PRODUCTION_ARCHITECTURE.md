@@ -204,3 +204,7 @@ Budget approximately $100–150/month for an early production setup including a 
 Capacity planning uses measured masters/tiles and visits: storage = original + accepted masters + derivatives + masks + retained drafts, multiplied by viewpoints and variations; backup is additional. Egress = visits times actual delivered bytes, including traversal and re-downloads. Example only: 100 GB extra storage is about $2.13/month; 100 GB extra cached egress about $3, uncached about $9. Do not confuse total tile-pyramid bytes with bytes every visitor downloads.
 
 Later roadmap: supplied measured floor-plan images and viewpoint pins; reviewed vector plans; richer information/media hotspots and guided routes; then genuine 3D/dollhouse/free-camera animations from appropriate dense calibrated imagery, depth or LiDAR. Two photographs and a generative model are not a verified metric model.
+
+## October 18 commercial research addendum
+
+Read [the quick commercial summary](COMMERCIAL_LAUNCH_SUMMARY.md), [authentication and billing decision](AUTH_BILLING_SECURITY_RESEARCH.md), [sharing/embed/QR specification](SHARING_EMBEDS_QR_PLAN.md) and [competitor/site review](COMPETITOR_PRICING_AND_WEBSITE_REVIEW.md). These add current pricing evidence and proposed implementation details. Supabase Auth remains the recommended baseline; Clerk is an evaluated alternative, not an applied contract change. Existing managed tiers remain proposals, and an additional original-tour option is proposed for approval. No live price, DNS, payment or account changes were made.

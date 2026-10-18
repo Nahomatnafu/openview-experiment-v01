@@ -27,3 +27,7 @@ All limits apply. Three designs cover one designated design space, up to six vie
 **Launch readiness now:** the USquare bed has a confirmed floor/pole distortion, so that view is not yet an approved client example. Fix/reject bad geometry before publishing designs. Model charges are only one part of your costs; correction time can determine profitability. The larger platform allowance also lowers the earlier margin example.
 
 **Recommended next steps:** follow the [completion plan](PRODUCTION_LAUNCH_PLAN.md), validate image quality and client separation, complete cloud saving/mobile publishing, then test Stripe with 3–5 invited clients. Keep the three-at-signup rule and operator-only AI. Prices, contract terms, account purchases and public website changes remain for your approval.
+
+## Latest research follow-up
+
+The new [commercial quick review](COMMERCIAL_LAUNCH_SUMMARY.md) covers login, payments, competitors, stable links/embeds/QR and the current website. The original $125 offer was verified on the live site. New capture pricing and managed tiers remain unapproved proposals. The earlier USquare defect statement above describes the old no-rug variation; the new localized repair is documented in [repair verification](USQUARE_NADIR_REPAIR_VERIFICATION.md), with photographer approval and broader quality gates still open.

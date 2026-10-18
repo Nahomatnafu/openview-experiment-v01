@@ -108,3 +108,12 @@ October 18, 2026. Branch codex/usquare-nadir-repair; integration owner Codex.
 - Saved a localized downward-view repair as Modern bedroom · repaired bed and floor. Original hashes and second viewpoint preserved; zero lossless-master changes outside the selected mask. Eight geometry/mask tests and live viewer inspection completed. See USQUARE_NADIR_REPAIR_VERIFICATION.md. Wider P0 quality/photographer acceptance remains open.
 - Claude Code is assigned an isolated P1 tenant/account foundation slice on codex/claude-tenant-foundation, based on this branch. See CLAUDE_CODE_HANDOFF.md for scope, contracts, security checks and delivery. Schema/persistence/dependency proposals must be recorded before implementation and reviewed by Codex before integration. No concurrent shared-contract implementation is assigned to Codex in this handoff.
 - Codex retains review, merge and release ownership. Cloud provisioning, live billing, DNS changes and public launch are not part of this assignment.
+
+## Commercial research alongside Claude P1
+
+October 18, 2026. Codex owns codex/commercial-launch-research; Claude retains codex/claude-tenant-foundation and its P1 implementation scope.
+
+- Completed read-only official-source research for Supabase/Clerk, Stripe/Square, sharing/embed/QR contracts, four software competitors and three Minnesota photography providers; inspected the live OpenView website and its actual styles/pricing. Start with COMMERCIAL_LAUNCH_SUMMARY.md.
+- No schema, application source, dependency or lockfile changes. No Clerk account/migration, paid resource, AI generation, billing setup, DNS change or public website edit. Do not cherry-pick changes into Claude’s work merely to switch authentication.
+- Proposed sharing/payment contracts depend on review of P1 identity, tenant and permission contracts. Codex will reconcile those before implementation. Next slices: secure publication links; embeds/QR; test-mode billing; marketing preview.
+- Documentation verification: local relative links, fee calculations, git whitespace and explicit source/assumption distinctions. Runtime tests are not rerun for documentation-only changes; this research is not evidence that security or payments have been implemented.
