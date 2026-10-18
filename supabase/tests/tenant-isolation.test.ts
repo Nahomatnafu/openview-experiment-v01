@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   accessRoles,
+  grantsTenantWide,
+  isSpacePermission,
   permissions,
   roleGrants,
   type AccessRole,
@@ -8,6 +10,7 @@ import {
 import {
   actAs,
   actAsDatabaseOwner,
+  expectExecFailure,
   expectFailure,
   inTransaction,
   openTestDatabase,
@@ -16,10 +19,10 @@ import {
   type TestDatabase,
 } from "./database";
 
-// Two synthetic clients, "Acme Lofts" (A) and "Birch Studio" (B). No real
-// people, properties or photographs. In PGlite mode Supabase auth claims and
-// storage tables are SIMULATED (see simulated-supabase.sql); passing here is
-// not verification of tenant isolation on Supabase.
+// Two synthetic clients, "Acme Lofts" (A, two spaces) and "Birch Studio" (B).
+// No real people, properties or photographs. In PGlite mode Supabase auth
+// claims and storage tables are SIMULATED (see simulated-supabase.sql);
+// passing here is not verification of tenant isolation on Supabase.
 
 const id = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const user = {
@@ -37,10 +40,12 @@ const user = {
 } as const;
 const tenantA = id(101);
 const tenantB = id(102);
-const spaceA = id(201);
-const spaceB = id(202);
+const spaceA = id(201); // assigned to editorA and dual
+const spaceB = id(202); // assigned to dual
+const spaceA2 = id(203); // unassigned
 const objectA = `${tenantA}/${spaceA}/original.jpg`;
 const objectB = `${tenantB}/${spaceB}/original.jpg`;
+const objectA2 = `${tenantA}/${spaceA2}/original.jpg`;
 const email = (name: keyof typeof user) => `${name.toLowerCase()}@example.test`;
 
 const as = (sub: string, aal: "aal1" | "aal2" = "aal1"): Actor => ({ sub, aal });
@@ -84,8 +89,14 @@ async function seed() {
     [tenantA, tenantB, user.ownerA, user.editorA, user.reviewerA, user.ownerB, user.dual],
   );
   await db.query(
-    "insert into public.spaces (id, tenant_id, name) values ($1, $2, 'Synthetic loft'), ($3, $4, 'Synthetic studio')",
-    [spaceA, tenantA, spaceB, tenantB],
+    `insert into public.spaces (id, tenant_id, name) values
+       ($1, $2, 'Synthetic loft'), ($3, $4, 'Synthetic studio'), ($5, $2, 'Synthetic gallery')`,
+    [spaceA, tenantA, spaceB, tenantB, spaceA2],
+  );
+  await db.query(
+    `insert into public.space_assignments (tenant_id, space_id, user_id) values
+       ($1, $2, $3), ($1, $2, $4), ($5, $6, $4)`,
+    [tenantA, spaceA, user.editorA, user.dual, tenantB, spaceB],
   );
   await db.query(
     `insert into public.operator_assignments (tenant_id, operator_id, reason, expires_at)
@@ -93,8 +104,8 @@ async function seed() {
     [tenantA, user.operator],
   );
   await db.query(
-    "insert into storage.objects (bucket_id, name) values ('tenant-media', $1), ('tenant-media', $2)",
-    [objectA, objectB],
+    "insert into storage.objects (bucket_id, name) values ('tenant-media', $1), ('tenant-media', $2), ('tenant-media', $3)",
+    [objectA, objectB, objectA2],
   );
 }
 
@@ -117,6 +128,11 @@ async function affected(sql: string, params: unknown[] = []) {
 async function can(tenant: string, permission: string) {
   return (await values<boolean>("select public.has_tenant_permission($1, $2)", [tenant, permission]))[0];
 }
+async function canInSpace(space: string, permission: string) {
+  return (await values<boolean>("select public.has_space_permission($1, $2)", [space, permission]))[0];
+}
+const visibleSpaces = () => values("select id from public.spaces order by id");
+const visibleObjects = () => values("select name from storage.objects order by name");
 
 const tenantTables = [
   "tenants",
@@ -126,6 +142,7 @@ const tenantTables = [
   "operator_assignments",
   "audit_events",
   "spaces",
+  "space_assignments",
 ];
 
 describe("migration roles and baseline", () => {
@@ -153,8 +170,9 @@ describe("migration roles and baseline", () => {
     await actAs(db, "anon");
     for (const table of tenantTables)
       await expectFailure(db, `select * from public.${table}`, [], /permission denied/);
-    expect(await values("select name from storage.objects")).toEqual([]);
+    expect(await visibleObjects()).toEqual([]);
     await expectFailure(db, "select public.has_tenant_permission($1, 'space.read')", [tenantA], /permission denied/);
+    await expectFailure(db, "select public.has_space_permission($1, 'space.read')", [spaceA], /permission denied/);
     await expectFailure(db, "select public.accept_tenant_invitation('x')", [], /permission denied/);
   });
 });
@@ -164,23 +182,24 @@ describe("isolation between two clients", () => {
     await actAs(db, as(user.outsider));
     for (const table of tenantTables)
       expect(await values(`select count(*)::int from public.${table}`)).toEqual([0]);
-    expect(await values("select name from storage.objects")).toEqual([]);
+    expect(await visibleObjects()).toEqual([]);
     expect(await can(tenantA, "space.read")).toBe(false);
+    expect(await canInSpace(spaceA, "space.read")).toBe(false);
     await expectFailure(db, "insert into public.spaces (tenant_id, name) values ($1, 'x')", [tenantA]);
   });
 
   scenario("each client reads only its own rows", async () => {
     await actAs(db, as(user.ownerA));
     expect(await values("select id from public.tenants")).toEqual([tenantA]);
-    expect(await values("select id from public.spaces")).toEqual([spaceA]);
+    expect(await visibleSpaces()).toEqual([spaceA, spaceA2]);
     expect(await values("select id from public.spaces where id = $1", [spaceB])).toEqual([]);
     expect(new Set(await values("select tenant_id from public.tenant_memberships"))).toEqual(new Set([tenantA]));
-    expect(await values("select name from storage.objects")).toEqual([objectA]);
+    expect(await visibleObjects()).toEqual([objectA, objectA2]);
 
     await actAs(db, as(user.ownerB));
     expect(await values("select id from public.tenants")).toEqual([tenantB]);
-    expect(await values("select id from public.spaces")).toEqual([spaceB]);
-    expect(await values("select name from storage.objects")).toEqual([objectB]);
+    expect(await visibleSpaces()).toEqual([spaceB]);
+    expect(await visibleObjects()).toEqual([objectB]);
   });
 
   scenario("a client cannot write another client's rows", async () => {
@@ -189,15 +208,17 @@ describe("isolation between two clients", () => {
     expect(await affected("update public.spaces set name = 'Hijacked' where id = $1", [spaceB])).toBe(0);
     expect(await affected("delete from public.spaces where id = $1", [spaceB])).toBe(0);
     expect(await affected("delete from public.tenant_memberships where tenant_id = $1", [tenantB])).toBe(0);
+    expect(await affected("delete from public.space_assignments where tenant_id = $1", [tenantB])).toBe(0);
 
     await actAsDatabaseOwner(db);
     expect(await values("select name from public.spaces where id = $1", [spaceB])).toEqual(["Synthetic studio"]);
     expect(await values("select count(*)::int from public.tenant_memberships where tenant_id = $1", [tenantB])).toEqual([2]);
+    expect(await values("select count(*)::int from public.space_assignments where tenant_id = $1", [tenantB])).toEqual([1]);
   });
 
   scenario("spaces cannot be moved between clients, even by a member of both", async () => {
     await actAs(db, as(user.dual));
-    expect(await values("select count(*)::int from public.spaces")).toEqual([2]);
+    expect(await visibleSpaces()).toEqual([spaceA, spaceB]);
     await expectFailure(db, "update public.spaces set tenant_id = $1 where id = $2", [tenantB, spaceA], /permission denied/);
     await actAsDatabaseOwner(db);
     await expectFailure(db, "update public.spaces set tenant_id = $1 where id = $2", [tenantB, spaceA], /cannot move between tenants/);
@@ -207,19 +228,32 @@ describe("isolation between two clients", () => {
     await actAs(db, as(user.ownerA));
     expect(await can(id(999), "tenant.read")).toBe(false);
     expect(await can(tenantB, "tenant.read")).toBe(false);
+    expect(await canInSpace(id(999), "space.read")).toBe(false);
+    expect(await canInSpace(spaceB, "space.read")).toBe(false);
     await expectFailure(db, "select public.has_tenant_permission($1, 'everything')", [tenantA], /unknown permission/);
+    await expectFailure(db, "select public.has_space_permission($1, 'ai.generate')", [spaceA], /not a space permission/);
   });
 });
 
 describe("client roles", () => {
   scenario("database permissions match the TypeScript matrix for every role", async () => {
     await actAsDatabaseOwner(db);
+    for (const permission of permissions)
+      expect(
+        (await values<boolean>("select app_private.is_space_permission($1)", [permission]))[0],
+        `space-scoped ${permission}`,
+      ).toBe(isSpacePermission(permission));
     for (const role of accessRoles)
-      for (const permission of permissions)
+      for (const permission of permissions) {
         expect(
           (await values<boolean>("select app_private.role_grants($1, $2)", [role, permission]))[0],
           `${role} ${permission}`,
         ).toBe(roleGrants(role, permission));
+        expect(
+          (await values<boolean>("select app_private.role_grants_tenant_wide($1, $2)", [role, permission]))[0],
+          `${role} ${permission} tenant-wide`,
+        ).toBe(grantsTenantWide(role, permission));
+      }
 
     const actors: [AccessRole, Actor][] = [
       ["owner", as(user.ownerA)],
@@ -229,8 +263,13 @@ describe("client roles", () => {
     ];
     for (const [role, actor] of actors) {
       await actAs(db, actor);
-      for (const permission of permissions)
-        expect(await can(tenantA, permission), `${role} ${permission}`).toBe(roleGrants(role, permission));
+      for (const permission of permissions) {
+        expect(await can(tenantA, permission), `${role} ${permission}`).toBe(grantsTenantWide(role, permission));
+        if (isSpacePermission(permission))
+          expect(await canInSpace(spaceA, permission), `${role} ${permission} in assigned space`).toBe(
+            roleGrants(role, permission),
+          );
+      }
     }
   });
 
@@ -242,7 +281,7 @@ describe("client roles", () => {
     }
   });
 
-  scenario("editors edit, reviewers read, owners create and delete", async () => {
+  scenario("editors edit assigned spaces, reviewers read, owners create and delete", async () => {
     await actAs(db, as(user.editorA));
     expect(await affected("update public.spaces set name = 'Renamed' where id = $1", [spaceA])).toBe(1);
     expect(await values("select revision from public.spaces where id = $1", [spaceA])).toEqual([1]);
@@ -250,7 +289,7 @@ describe("client roles", () => {
     expect(await affected("delete from public.spaces where id = $1", [spaceA])).toBe(0);
 
     await actAs(db, as(user.reviewerA));
-    expect(await values("select name from public.spaces")).toEqual(["Renamed"]);
+    expect(await values("select name from public.spaces where id = $1", [spaceA])).toEqual(["Renamed"]);
     expect(await affected("update public.spaces set name = 'Nope' where id = $1", [spaceA])).toBe(0);
 
     await actAs(db, as(user.ownerA));
@@ -266,11 +305,123 @@ describe("client roles", () => {
   });
 });
 
+describe("assigned spaces (architecture: client editor, own assigned spaces)", () => {
+  scenario("an editor reaches only assigned spaces within the same client", async () => {
+    await actAs(db, as(user.editorA));
+    expect(await visibleSpaces()).toEqual([spaceA]);
+    expect(await visibleObjects()).toEqual([objectA]);
+    expect(await affected("update public.spaces set name = 'Out of scope' where id = $1", [spaceA2])).toBe(0);
+    await expectFailure(db, "insert into storage.objects (bucket_id, name) values ('tenant-media', $1)", [
+      `${tenantA}/${spaceA2}/upload.jpg`,
+    ]);
+    expect(await canInSpace(spaceA, "media.write")).toBe(true);
+    expect(await canInSpace(spaceA2, "media.write")).toBe(false);
+    expect(await canInSpace(spaceA2, "space.read")).toBe(false);
+    expect(await can(tenantA, "space.read")).toBe(false);
+    expect(await can(tenantA, "tenant.read")).toBe(true);
+    expect(await values("select space_id from public.space_assignments")).toEqual([spaceA]);
+
+    await actAs(db, as(user.dual));
+    expect(await visibleSpaces()).toEqual([spaceA, spaceB]);
+
+    for (const actor of [as(user.ownerA), as(user.reviewerA), mfa(user.operator)]) {
+      await actAs(db, actor);
+      expect(await visibleSpaces()).toEqual([spaceA, spaceA2]);
+    }
+    await actAs(db, as(user.reviewerA));
+    expect(await canInSpace(spaceA2, "media.write")).toBe(false);
+  });
+
+  scenario("owners assign and unassign editors; access follows on the next query", async () => {
+    await actAs(db, as(user.ownerA));
+    expect(
+      await affected("insert into public.space_assignments (tenant_id, space_id, user_id) values ($1, $2, $3)", [
+        tenantA,
+        spaceA2,
+        user.editorA,
+      ]),
+    ).toBe(1);
+    await actAs(db, as(user.editorA));
+    expect(await visibleSpaces()).toEqual([spaceA, spaceA2]);
+    expect(await visibleObjects()).toEqual([objectA, objectA2]);
+
+    await actAs(db, as(user.ownerA));
+    expect(
+      await values(
+        "select granted_by from public.space_assignments where space_id = $1 and user_id = $2",
+        [spaceA2, user.editorA],
+      ),
+    ).toEqual([user.ownerA]);
+    expect(
+      await values("select actor_kind from public.audit_events where action = 'space_assignments.insert' and actor_id = $1", [
+        user.ownerA,
+      ]),
+    ).toEqual(["member"]);
+    expect(
+      await affected("delete from public.space_assignments where space_id = $1 and user_id = $2", [spaceA2, user.editorA]),
+    ).toBe(1);
+    await actAs(db, as(user.editorA));
+    expect(await visibleSpaces()).toEqual([spaceA]);
+  });
+
+  scenario("assignments cannot be self-granted, cross-client, spoofed or given to non-editors", async () => {
+    const assign = "insert into public.space_assignments (tenant_id, space_id, user_id) values ($1, $2, $3)";
+    const denied = /row-level security|foreign key|permission denied/;
+    await actAs(db, as(user.editorA));
+    await expectFailure(db, assign, [tenantA, spaceA2, user.editorA], denied);
+    expect(await affected("delete from public.space_assignments where user_id = $1", [user.dual])).toBe(0);
+
+    await actAs(db, as(user.ownerA));
+    await expectFailure(db, assign, [tenantA, spaceB, user.editorA], denied);
+    await expectFailure(db, assign, [tenantB, spaceB, user.editorA], denied);
+    await expectFailure(db, assign, [tenantA, spaceA2, user.ownerB], denied);
+    await expectFailure(db, assign, [tenantA, spaceA2, user.reviewerA], denied);
+    await expectFailure(
+      db,
+      "insert into public.space_assignments (tenant_id, space_id, user_id, granted_by) values ($1, $2, $3, $4)",
+      [tenantA, spaceA2, user.editorA, user.ownerB],
+      /permission denied/,
+    );
+
+    await actAs(db, mfa(user.operator));
+    await expectFailure(db, assign, [tenantA, spaceA2, user.editorA], denied);
+
+    await actAs(db, as(user.ownerB));
+    expect(await values("select count(*)::int from public.space_assignments where tenant_id = $1", [tenantA])).toEqual([0]);
+  });
+
+  scenario("a stale assignment grants nothing after demotion, even via another client", async () => {
+    // dual: editor in both clients, assigned to spaceA. Demote dual in A only.
+    await actAsDatabaseOwner(db);
+    await db.query("update public.tenant_memberships set role = 'reviewer' where tenant_id = $1 and user_id = $2", [
+      tenantA,
+      user.dual,
+    ]);
+    await actAs(db, as(user.dual));
+    expect(await canInSpace(spaceA, "media.write")).toBe(false);
+    expect(await canInSpace(spaceA, "space.read")).toBe(true);
+    // Mismatched tenant/space pair against the internal policy helper.
+    expect(
+      (await values<boolean>("select app_private.space_permission($1, $2, 'media.write')", [tenantB, spaceA]))[0],
+    ).toBe(false);
+    await expectFailure(db, "insert into storage.objects (bucket_id, name) values ('tenant-media', $1)", [
+      `${tenantA}/${spaceA}/after-demotion.jpg`,
+    ]);
+  });
+
+  scenario("removing a membership removes that editor's assignments", async () => {
+    await actAs(db, as(user.ownerA));
+    await db.query("delete from public.tenant_memberships where tenant_id = $1 and user_id = $2", [tenantA, user.editorA]);
+    await actAsDatabaseOwner(db);
+    expect(await values("select count(*)::int from public.space_assignments where user_id = $1", [user.editorA])).toEqual([0]);
+  });
+});
+
 describe("operator boundaries", () => {
   scenario("an assigned operator with MFA reaches only the assigned client", async () => {
     await actAs(db, mfa(user.operator));
-    expect(await values("select id from public.spaces")).toEqual([spaceA]);
-    expect(await values("select name from storage.objects")).toEqual([objectA]);
+    expect(await visibleSpaces()).toEqual([spaceA, spaceA2]);
+    expect(await visibleObjects()).toEqual([objectA, objectA2]);
     expect(await can(tenantA, "ai.generate")).toBe(true);
     expect(await can(tenantB, "ai.generate")).toBe(false);
     expect(await affected("delete from public.spaces where id = $1", [spaceA])).toBe(0);
@@ -278,23 +429,23 @@ describe("operator boundaries", () => {
 
   scenario("operator access requires MFA, an assignment, and an unexpired grant", async () => {
     await actAs(db, as(user.operator, "aal1"));
-    expect(await values("select id from public.spaces")).toEqual([]);
+    expect(await visibleSpaces()).toEqual([]);
     expect(await can(tenantA, "ai.generate")).toBe(false);
 
     await actAs(db, mfa(user.idleOperator));
-    expect(await values("select id from public.spaces")).toEqual([]);
+    expect(await visibleSpaces()).toEqual([]);
 
     await actAsDatabaseOwner(db);
     await db.query(
       "update public.operator_assignments set created_at = now() - interval '2 days', expires_at = now() - interval '1 day'",
     );
     await actAs(db, mfa(user.operator));
-    expect(await values("select id from public.spaces")).toEqual([]);
+    expect(await visibleSpaces()).toEqual([]);
 
     await actAsDatabaseOwner(db);
     await db.query("update public.operator_assignments set expires_at = now() + interval '1 day', revoked_at = now()");
     await actAs(db, mfa(user.operator));
-    expect(await values("select id from public.spaces")).toEqual([]);
+    expect(await visibleSpaces()).toEqual([]);
   });
 
   scenario("operator writes are attributed in the client's audit trail", async () => {
@@ -352,8 +503,8 @@ describe("admin workflows", () => {
   scenario("admins see tenant names but no content without an assignment", async () => {
     await actAs(db, mfa(user.admin));
     expect((await values("select id from public.tenants")).sort()).toEqual([tenantA, tenantB]);
-    expect(await values("select id from public.spaces")).toEqual([]);
-    expect(await values("select name from storage.objects")).toEqual([]);
+    expect(await visibleSpaces()).toEqual([]);
+    expect(await visibleObjects()).toEqual([]);
   });
 
   scenario("operator grants are explicit, bounded, visible to the client and revocable", async () => {
@@ -371,7 +522,7 @@ describe("admin workflows", () => {
     );
 
     await actAs(db, mfa(user.idleOperator));
-    expect(await values("select id from public.spaces")).toEqual([spaceB]);
+    expect(await visibleSpaces()).toEqual([spaceB]);
     await actAs(db, as(user.ownerB));
     expect(await values("select reason from public.operator_assignments")).toEqual(["Synthetic upload help"]);
     expect(await values("select actor_kind from public.audit_events where action = 'operator_assignments.insert'")).toEqual(["admin"]);
@@ -381,12 +532,12 @@ describe("admin workflows", () => {
     await actAs(db, mfa(user.admin));
     await db.query("select public.admin_revoke_operator_access($1)", [assignment]);
     await actAs(db, mfa(user.idleOperator));
-    expect(await values("select id from public.spaces")).toEqual([]);
+    expect(await visibleSpaces()).toEqual([]);
   });
 });
 
 describe("invitations", () => {
-  scenario("an owner invites an editor who accepts once with the matching confirmed email", async () => {
+  scenario("an invited editor accepts once with the matching confirmed email, then needs an assignment", async () => {
     await actAs(db, as(user.ownerA));
     const [token] = await values("select public.create_tenant_invitation($1, $2, 'editor')", [tenantA, "NewComer@Example.test "]);
     expect(token).toMatch(/^[0-9a-f]{64}$/);
@@ -399,9 +550,20 @@ describe("invitations", () => {
     }
     await actAs(db, as(user.newcomer));
     expect(await values("select public.accept_tenant_invitation($1)", [token])).toEqual([tenantA]);
-    expect(await values("select id from public.spaces")).toEqual([spaceA]);
-    expect(await can(tenantA, "media.write")).toBe(true);
+    expect(await values("select id from public.tenants")).toEqual([tenantA]);
+    expect(await visibleSpaces()).toEqual([]);
+    expect(await can(tenantA, "media.write")).toBe(false);
     await expectFailure(db, "select public.accept_tenant_invitation($1)", [token], /invalid or expired/);
+
+    await actAs(db, as(user.ownerA));
+    await db.query("insert into public.space_assignments (tenant_id, space_id, user_id) values ($1, $2, $3)", [
+      tenantA,
+      spaceA,
+      user.newcomer,
+    ]);
+    await actAs(db, as(user.newcomer));
+    expect(await visibleSpaces()).toEqual([spaceA]);
+    expect(await canInSpace(spaceA, "media.write")).toBe(true);
   });
 
   scenario("only owners invite, never as owner, and only into their own client", async () => {
@@ -441,12 +603,12 @@ describe("invitations", () => {
 describe("membership management", () => {
   scenario("removing a member revokes access on the next query", async () => {
     await actAs(db, as(user.editorA));
-    expect(await values("select id from public.spaces")).toEqual([spaceA]);
+    expect(await visibleSpaces()).toEqual([spaceA]);
     await actAs(db, as(user.ownerA));
     expect(await affected("delete from public.tenant_memberships where user_id = $1 and tenant_id = $2", [user.editorA, tenantA])).toBe(1);
     await actAs(db, as(user.editorA));
-    expect(await values("select id from public.spaces")).toEqual([]);
-    expect(await values("select name from storage.objects")).toEqual([]);
+    expect(await visibleSpaces()).toEqual([]);
+    expect(await visibleObjects()).toEqual([]);
   });
 
   scenario("members cannot add, promote or remove owners or other members", async () => {
@@ -466,7 +628,7 @@ describe("membership management", () => {
 });
 
 describe("audit log", () => {
-  scenario("audit events are append-only and scoped to the client owner", async () => {
+  scenario("audit events are append-only for clients and scoped to the client owner", async () => {
     await actAs(db, as(user.ownerA));
     await db.query("update public.spaces set name = 'Audited' where id = $1", [spaceA]);
     const tenants = await values("select distinct tenant_id from public.audit_events");
@@ -479,6 +641,117 @@ describe("audit log", () => {
       await actAs(db, as(sub));
       expect(await values("select count(*)::int from public.audit_events where tenant_id = $1", [tenantA])).toEqual([0]);
     }
+  });
+
+  // R2: the service credential used by server workers must not rewrite history.
+  scenario("the service role reads and appends audit events but cannot rewrite them", async () => {
+    await actAs(db, "service_role");
+    expect(await values("select current_user")).toEqual(["service_role"]);
+    const before = (await values<number>("select count(*)::int from public.audit_events"))[0];
+    expect(before).toBeGreaterThan(0);
+    await expectFailure(db, "update public.audit_events set action = 'erased'", [], /permission denied/);
+    await expectFailure(db, "delete from public.audit_events", [], /permission denied/);
+    await expectFailure(db, "truncate public.audit_events", [], /permission denied/);
+    await expectFailure(
+      db,
+      "insert into public.audit_events (actor_id, actor_kind, action, target_type) values ($1, 'operator', 'spaces.update', 'spaces')",
+      [user.operator],
+      /permission denied/,
+    );
+    await expectFailure(db, "select setval('public.audit_events_id_seq', 1)", [], /permission denied/);
+
+    await db.query("select public.record_service_audit($1, 'service.media.read', 'storage_object', $2)", [tenantA, objectA]);
+    await expectFailure(
+      db,
+      "select public.record_service_audit($1, 'spaces.update', 'spaces', $2)",
+      [tenantA, spaceA],
+      /invalid audit event/,
+    );
+    const { rows } = await db.query<{ actor_id: string | null; actor_kind: string }>(
+      "select actor_id, actor_kind from public.audit_events where action = 'service.media.read'",
+    );
+    expect(rows).toEqual([{ actor_id: null, actor_kind: "service" }]);
+
+    // Still able to do legitimate bootstrap work.
+    expect(await affected("insert into public.platform_staff (user_id, role) values ($1, 'operator')", [user.outsider])).toBe(1);
+  });
+
+  scenario("clients and anonymous callers cannot use the service append path", async () => {
+    for (const actor of [mfa(user.ownerA), "anon" as const]) {
+      await actAs(db, actor);
+      await expectFailure(
+        db,
+        "select public.record_service_audit($1, 'service.forged', 'spaces', null)",
+        [tenantA],
+        /permission denied/,
+      );
+    }
+  });
+
+  scenario("ordinary statements by the table owner cannot rewrite audit events", async () => {
+    await actAsDatabaseOwner(db);
+    await expectFailure(db, "update public.audit_events set action = 'erased'", [], /append-only/);
+    await expectFailure(db, "delete from public.audit_events", [], /append-only/);
+    await expectFailure(db, "truncate public.audit_events", [], /append-only/);
+  });
+});
+
+// R3 plus general least privilege for the API roles.
+describe("API role privileges", () => {
+  scenario("API roles hold no sequence privileges", async () => {
+    await actAsDatabaseOwner(db);
+    expect(
+      await values(
+        "select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'S'",
+      ),
+    ).toEqual([1]);
+    const leaks = await values(`
+      select c.relname || ':' || r.name || ':' || p.priv
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      cross join (values ('public'), ('anon'), ('authenticated'), ('service_role')) as r (name)
+      cross join (values ('USAGE'), ('SELECT'), ('UPDATE')) as p (priv)
+      where n.nspname = 'public' and c.relkind = 'S' and has_sequence_privilege(r.name, c.oid, p.priv)`);
+    expect(leaks).toEqual([]);
+
+    for (const actor of [as(user.ownerA), "anon" as const]) {
+      await actAs(db, actor);
+      await expectFailure(db, "select setval('public.audit_events_id_seq', 1)", [], /permission denied/);
+      await expectFailure(db, "select nextval('public.audit_events_id_seq')", [], /permission denied/);
+    }
+  });
+
+  scenario("table privileges are least-privilege for every API role", async () => {
+    await actAsDatabaseOwner(db);
+    const grants = await values(`
+      select c.relname || ':' || r.name || ':' || p.priv
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      cross join (values ('public'), ('anon'), ('authenticated'), ('service_role')) as r (name)
+      cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) as p (priv)
+      where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege(r.name, c.oid, p.priv)
+      order by 1`);
+    const forbidden = grants.filter((grant) => {
+      const [table, role, priv] = grant.split(":");
+      if (role === "public" || role === "anon") return true;
+      if (["TRUNCATE", "REFERENCES", "TRIGGER"].includes(priv)) return true;
+      return table === "audit_events" && priv !== "SELECT";
+    });
+    expect(forbidden).toEqual([]);
+    expect(grants).toContain("audit_events:service_role:SELECT");
+    expect(grants).toContain("spaces:service_role:INSERT");
+  });
+
+  scenario("anonymous callers cannot execute any OpenView function", async () => {
+    await actAsDatabaseOwner(db);
+    const executable = await values(`
+      select n.nspname || '.' || p.proname
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'app_private')
+        and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+        and has_function_privilege('anon', p.oid, 'EXECUTE')`);
+    expect(executable).toEqual([]);
   });
 });
 
@@ -495,6 +768,7 @@ describe("private media storage", () => {
     const insert = "insert into storage.objects (bucket_id, name) values ($1, $2)";
     await actAs(db, as(user.editorA));
     expect(await affected(insert, ["tenant-media", `${tenantA}/${spaceA}/new.jpg`])).toBe(1);
+    await expectFailure(db, insert, ["tenant-media", `${tenantA}/${spaceA2}/unassigned.jpg`]);
 
     await actAs(db, as(user.reviewerA));
     await expectFailure(db, insert, ["tenant-media", `${tenantA}/${spaceA}/reviewer.jpg`]);
@@ -518,36 +792,101 @@ describe("private media storage", () => {
     expect(await affected("update storage.objects set name = $1 where name = $2", [`${tenantA}/${spaceA}/moved.jpg`, objectA])).toBe(0);
     expect(await affected("delete from storage.objects where name = $1", [objectA])).toBe(0);
     await actAsDatabaseOwner(db);
-    expect(await values("select count(*)::int from storage.objects")).toEqual([2]);
+    expect(await values("select count(*)::int from storage.objects")).toEqual([3]);
   });
 
   scenario("the storage rollback refuses to drop a bucket that still holds media", async () => {
     await actAsDatabaseOwner(db);
     const [storageDown] = (await sqlFiles("rollback")).filter((f) => f.name.includes("storage"));
-    await db.exec("savepoint rollback_attempt");
-    let failed = false;
-    try {
-      await db.exec(storageDown.sql);
-    } catch {
-      failed = true;
-    }
-    await db.exec("rollback to savepoint rollback_attempt");
-    expect(failed).toBe(true);
+    await expectExecFailure(db, storageDown.sql, /violates foreign key|still referenced/);
   });
 });
 
+// R1: the storage migration must not silently adopt an existing bucket.
+describe("storage bucket provisioning", () => {
+  const removeStoragePolicies = `
+    drop policy openview_tenant_media_insert on storage.objects;
+    drop policy openview_tenant_media_select on storage.objects;
+    drop function app_private.media_path_allows(text, text, text);`;
+
+  async function storageMigration() {
+    const [file] = (await sqlFiles("migrations")).filter((f) => f.name.includes("storage"));
+    return file.sql;
+  }
+
+  // Simulates an existing tenant-media bucket created outside this migration,
+  // then re-runs the actual storage migration against it.
+  async function withExistingBucket(
+    config: { public: boolean; fileSizeLimit: number | null; mimeTypes: string[] | null },
+    run: (migration: string) => Promise<void>,
+  ) {
+    await inTransaction(db, async () => {
+      await actAsDatabaseOwner(db);
+      await db.exec(removeStoragePolicies);
+      await db.query(
+        "update storage.buckets set public = $1, file_size_limit = $2, allowed_mime_types = $3 where id = 'tenant-media'",
+        [config.public, config.fileSizeLimit, config.mimeTypes],
+      );
+      await run(await storageMigration());
+    });
+  }
+
+  const openviewPolicies = () =>
+    values("select count(*)::int from pg_policies where schemaname = 'storage' and policyname like 'openview_tenant_media%'");
+
+  it("aborts on an existing public or permissive bucket and leaves it unadopted", async () => {
+    const conflicting = [
+      { public: true, fileSizeLimit: null, mimeTypes: null },
+      { public: true, fileSizeLimit: 52428800, mimeTypes: ["image/jpeg", "image/png", "image/webp"] },
+      { public: false, fileSizeLimit: 52428800, mimeTypes: null },
+      { public: false, fileSizeLimit: 52428800, mimeTypes: ["image/jpeg", "image/png", "image/webp", "image/svg+xml"] },
+      { public: false, fileSizeLimit: 524288000, mimeTypes: ["image/jpeg", "image/png", "image/webp"] },
+      { public: false, fileSizeLimit: null, mimeTypes: ["image/jpeg", "image/png", "image/webp"] },
+    ];
+    for (const config of conflicting)
+      await withExistingBucket(config, async (migration) => {
+        await expectExecFailure(db, migration, /already exists with a different configuration/);
+        const { rows } = await db.query<{ public: boolean; file_size_limit: number | null }>(
+          "select public, file_size_limit from storage.buckets where id = 'tenant-media'",
+        );
+        expect(rows[0].public).toBe(config.public);
+        expect(rows[0].file_size_limit === null ? null : Number(rows[0].file_size_limit)).toBe(config.fileSizeLimit);
+        expect(await openviewPolicies()).toEqual([0]);
+      });
+  });
+
+  it("aborts on a matching bucket that already holds objects", () =>
+    withExistingBucket(
+      { public: false, fileSizeLimit: 52428800, mimeTypes: ["image/jpeg", "image/png", "image/webp"] },
+      async (migration) => {
+        await db.query("insert into storage.objects (bucket_id, name) values ('tenant-media', 'unrelated/file.jpg')");
+        await expectExecFailure(db, migration, /already contains objects/);
+      },
+    ));
+
+  it("accepts an identical, empty bucket", () =>
+    withExistingBucket(
+      { public: false, fileSizeLimit: 52428800, mimeTypes: ["image/webp", "image/jpeg", "image/png"] },
+      async (migration) => {
+        await db.exec(migration);
+        expect(await openviewPolicies()).toEqual([2]);
+      },
+    ));
+});
+
 describe("rollback", () => {
-  it("removes the foundation and can be re-applied", () =>
+  it("removes the foundation and a clean re-apply creates a private bucket", () =>
     inTransaction(db, async () => {
       await actAsDatabaseOwner(db);
       const rollbacks = (await sqlFiles("rollback")).reverse();
       for (const file of rollbacks) await db.exec(file.sql);
       expect(
         await values(
-          "select to_regclass('public.tenants') is null and to_regnamespace('app_private') is null and not exists (select 1 from storage.buckets where id = 'tenant-media')",
+          "select to_regclass('public.tenants') is null and to_regclass('public.space_assignments') is null and to_regnamespace('app_private') is null and not exists (select 1 from storage.buckets where id = 'tenant-media')",
         ),
       ).toEqual([true]);
       for (const file of await sqlFiles("migrations")) await db.exec(file.sql);
-      expect(await values("select to_regclass('public.spaces') is not null")).toEqual([true]);
+      expect(await values("select to_regclass('public.space_assignments') is not null")).toEqual([true]);
+      expect(await values("select public from storage.buckets where id = 'tenant-media'")).toEqual([false]);
     }));
 });

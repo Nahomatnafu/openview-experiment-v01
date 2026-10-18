@@ -102,18 +102,20 @@ async function openRealSupabase(url: string): Promise<TestDatabase> {
 
 export type Actor =
   | "anon"
+  | "service_role"
   | { sub: string; aal?: "aal1" | "aal2" };
 
 // Simulates what PostgREST does after verifying a Supabase JWT: switch to the
 // API role and expose the claims. The claims are set directly by the test.
 export async function actAs(db: TestDatabase, actor: Actor) {
   await db.exec("reset role");
+  const role = typeof actor === "string" ? actor : "authenticated";
   const claims =
-    actor === "anon"
-      ? { role: "anon" }
-      : { sub: actor.sub, role: "authenticated", aal: actor.aal ?? "aal1" };
+    typeof actor === "string"
+      ? { role }
+      : { sub: actor.sub, role, aal: actor.aal ?? "aal1" };
   await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
-  await db.exec(actor === "anon" ? "set local role anon" : "set local role authenticated");
+  await db.exec(`set local role ${role}`);
 }
 
 // The database owner: used only to seed fixtures and inspect results.
@@ -152,4 +154,21 @@ export async function expectFailure(
   await db.exec("rollback to savepoint expected_failure");
   if (!pattern.test(message))
     throw new Error(`Unexpected error for ${sql}: ${message}`);
+}
+
+// Multi-statement variant (migration files, DO blocks).
+export async function expectExecFailure(db: TestDatabase, sql: string, pattern: RegExp) {
+  await db.exec("savepoint expected_exec_failure");
+  let message: string | undefined;
+  try {
+    await db.exec(sql);
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  if (message === undefined) {
+    await db.exec("release savepoint expected_exec_failure");
+    throw new Error("Expected the SQL script to fail but it succeeded.");
+  }
+  await db.exec("rollback to savepoint expected_exec_failure");
+  if (!pattern.test(message)) throw new Error(`Unexpected script error: ${message}`);
 }

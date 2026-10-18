@@ -38,3 +38,28 @@ export function isPermission(value: unknown): value is Permission {
 export function roleGrants(role: AccessRole, permission: Permission): boolean {
   return (permissionGrants[permission] as readonly AccessRole[]).includes(role);
 }
+
+// Mirrors app_private.is_space_permission. Editors hold these only in spaces
+// an owner assigned to them (public.has_space_permission); other roles that
+// hold them hold them account-wide.
+export const spacePermissions = [
+  "space.read",
+  "space.update",
+  "media.read",
+  "media.write",
+  "hotspot.write",
+] as const satisfies readonly Permission[];
+export type SpacePermission = (typeof spacePermissions)[number];
+
+export function isSpacePermission(value: unknown): value is SpacePermission {
+  return (spacePermissions as readonly unknown[]).includes(value);
+}
+
+// Mirrors app_private.role_grants_tenant_wide: what has_tenant_permission
+// returns for a role, without any space assignment.
+export function grantsTenantWide(role: AccessRole, permission: Permission): boolean {
+  return (
+    roleGrants(role, permission) &&
+    !(role === "editor" && isSpacePermission(permission))
+  );
+}

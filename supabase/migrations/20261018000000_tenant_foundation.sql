@@ -9,6 +9,8 @@
 -- * One paying client account is one tenant. Tenant scope always comes from
 --   rows in this database, never from a client-supplied role or claim.
 -- * Client roles (owner, editor, reviewer) can never generate AI or publish.
+-- * Editors work only in spaces an owner assigned to them; owners, reviewers
+--   and assigned operators have account-wide space access.
 -- * OpenView operators reach tenant data only through an explicit, expiring,
 --   revocable operator_assignments row and an aal2 (MFA) session.
 -- * Privileged changes go through audited security-definer functions.
@@ -113,6 +115,21 @@ create table public.spaces (
   unique (tenant_id, id)
 );
 
+-- Architecture: "client editor: own assigned spaces". Composite keys make the
+-- space and the editor's membership belong to the same tenant, so a guessed
+-- space or user from another tenant cannot be assigned.
+create table public.space_assignments (
+  tenant_id uuid not null,
+  space_id uuid not null,
+  user_id uuid not null,
+  granted_by uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (space_id, user_id),
+  foreign key (tenant_id, space_id) references public.spaces (tenant_id, id) on delete cascade,
+  foreign key (tenant_id, user_id) references public.tenant_memberships (tenant_id, user_id) on delete cascade
+);
+create index space_assignments_user_idx on public.space_assignments (user_id, tenant_id);
+
 -- ---------------------------------------------------------------------------
 -- Authorization helpers (single source of truth for every policy)
 -- ---------------------------------------------------------------------------
@@ -158,6 +175,29 @@ as $$
     'space.update', 'space.delete', 'media.read', 'media.write', 'hotspot.write',
     'review.approve', 'ai.generate', 'release.publish', 'audit.read'
   ])
+$$;
+
+-- Space-scoped permissions. Editors hold them only in assigned spaces; every
+-- other role that holds them holds them account-wide.
+create function app_private.is_space_permission(p_permission text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_permission = any (array[
+    'space.read', 'space.update', 'media.read', 'media.write', 'hotspot.write'
+  ])
+$$;
+
+create function app_private.role_grants_tenant_wide(p_role text, p_permission text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select app_private.role_grants(p_role, p_permission)
+    and not (p_role = 'editor' and app_private.is_space_permission(p_permission))
 $$;
 
 create function app_private.session_is_mfa()
@@ -225,10 +265,71 @@ begin
   if (select auth.uid()) is null or p_tenant is null then
     return false;
   end if;
-  return coalesce(app_private.role_grants(app_private.member_role(p_tenant), p_permission), false)
+  return coalesce(app_private.role_grants_tenant_wide(app_private.member_role(p_tenant), p_permission), false)
     or (app_private.has_operator_assignment(p_tenant)
         and app_private.role_grants('operator', p_permission));
 end
+$$;
+
+-- Space-level check: account-wide grants, or an editor's assignment. Takes
+-- the row's own tenant so policies work during INSERT ... RETURNING, when the
+-- new row is not yet visible to a lookup. The assignment must match both IDs,
+-- and assignments can only exist for a space inside their tenant.
+create function app_private.space_permission(p_tenant uuid, p_space uuid, p_permission text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not app_private.is_space_permission(p_permission) then
+    raise exception 'not a space permission: %', p_permission using errcode = '22023';
+  end if;
+  if (select auth.uid()) is null or p_tenant is null or p_space is null then
+    return false;
+  end if;
+  return public.has_tenant_permission(p_tenant, p_permission)
+    or (app_private.member_role(p_tenant) = 'editor'
+        and app_private.role_grants('editor', p_permission)
+        and exists (
+          select 1 from public.space_assignments a
+          where a.tenant_id = p_tenant and a.space_id = p_space
+            and a.user_id = (select auth.uid())
+        ));
+end
+$$;
+
+-- RPC form for server code: the tenant is looked up, never supplied.
+create function public.has_space_permission(p_space uuid, p_permission text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  tenant uuid;
+begin
+  if not app_private.is_space_permission(p_permission) then
+    raise exception 'not a space permission: %', p_permission using errcode = '22023';
+  end if;
+  select s.tenant_id into tenant from public.spaces s where s.id = p_space;
+  return coalesce(app_private.space_permission(tenant, p_space, p_permission), false);
+end
+$$;
+
+create function app_private.is_tenant_editor(p_tenant uuid, p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.tenant_memberships m
+    where m.tenant_id = p_tenant and m.user_id = p_user and m.role = 'editor'
+  )
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -303,6 +404,28 @@ create trigger audit_operator_assignments after insert or update or delete on pu
   for each row execute function app_private.audit_row_change();
 create trigger audit_spaces after insert or update or delete on public.spaces
   for each row execute function app_private.audit_row_change();
+create trigger audit_space_assignments after insert or update or delete on public.space_assignments
+  for each row execute function app_private.audit_row_change();
+
+-- Defense in depth: API roles have no UPDATE/DELETE/TRUNCATE privilege on
+-- audit_events, and this trigger also stops the table owner's ordinary
+-- statements. The owner or a superuser can still disable it, so the guarantee
+-- holds within the database-owner trust boundary, not beyond it. Retention or
+-- archival must be a separately reviewed owner-level migration.
+create function app_private.audit_events_append_only()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  raise exception 'audit_events is append-only' using errcode = '42501';
+end
+$$;
+
+create trigger audit_events_no_update_delete before update or delete on public.audit_events
+  for each row execute function app_private.audit_events_append_only();
+create trigger audit_events_no_truncate before truncate on public.audit_events
+  for each statement execute function app_private.audit_events_append_only();
 
 -- ---------------------------------------------------------------------------
 -- Space write invariants
@@ -346,6 +469,7 @@ alter table public.tenant_invitations enable row level security;
 alter table public.operator_assignments enable row level security;
 alter table public.audit_events enable row level security;
 alter table public.spaces enable row level security;
+alter table public.space_assignments enable row level security;
 
 create policy tenants_select on public.tenants for select to authenticated
   using (public.has_tenant_permission(id, 'tenant.read') or app_private.is_platform_admin());
@@ -384,14 +508,25 @@ create policy audit_events_select on public.audit_events for select to authentic
   );
 
 create policy spaces_select on public.spaces for select to authenticated
-  using (public.has_tenant_permission(tenant_id, 'space.read'));
+  using (app_private.space_permission(tenant_id, id, 'space.read'));
 create policy spaces_insert on public.spaces for insert to authenticated
   with check (public.has_tenant_permission(tenant_id, 'space.create'));
 create policy spaces_update on public.spaces for update to authenticated
-  using (public.has_tenant_permission(tenant_id, 'space.update'))
-  with check (public.has_tenant_permission(tenant_id, 'space.update'));
+  using (app_private.space_permission(tenant_id, id, 'space.update'))
+  with check (app_private.space_permission(tenant_id, id, 'space.update'));
 create policy spaces_delete on public.spaces for delete to authenticated
   using (public.has_tenant_permission(tenant_id, 'space.delete'));
+
+-- Owners assign editors to spaces; editors see their own assignments.
+create policy space_assignments_select on public.space_assignments for select to authenticated
+  using (user_id = (select auth.uid()) or public.has_tenant_permission(tenant_id, 'member.manage'));
+create policy space_assignments_insert on public.space_assignments for insert to authenticated
+  with check (
+    public.has_tenant_permission(tenant_id, 'member.manage')
+    and app_private.is_tenant_editor(tenant_id, user_id)
+  );
+create policy space_assignments_delete on public.space_assignments for delete to authenticated
+  using (public.has_tenant_permission(tenant_id, 'member.manage'));
 
 -- ---------------------------------------------------------------------------
 -- Privileges. Supabase grants broad default privileges on public tables and
@@ -400,7 +535,10 @@ create policy spaces_delete on public.spaces for delete to authenticated
 
 revoke all on public.tenants, public.platform_staff, public.tenant_memberships,
   public.tenant_invitations, public.operator_assignments, public.audit_events,
-  public.spaces from public, anon, authenticated;
+  public.spaces, public.space_assignments from public, anon, authenticated, service_role;
+-- Sequence privileges are separate from table privileges and RLS. Only the
+-- table owner (through the audited append path) needs this sequence.
+revoke all on sequence public.audit_events_id_seq from public, anon, authenticated, service_role;
 
 grant select on public.tenants, public.platform_staff, public.tenant_memberships,
   public.operator_assignments, public.audit_events to authenticated;
@@ -412,10 +550,16 @@ grant select (id, tenant_id, email, role, invited_by, created_at, expires_at,
 grant select, delete on public.spaces to authenticated;
 grant insert (tenant_id, name) on public.spaces to authenticated;
 grant update (name) on public.spaces to authenticated;
+grant select, delete on public.space_assignments to authenticated;
+grant insert (tenant_id, space_id, user_id) on public.space_assignments to authenticated;
 
-grant all on public.tenants, public.platform_staff, public.tenant_memberships,
-  public.tenant_invitations, public.operator_assignments, public.audit_events,
-  public.spaces to service_role;
+-- Server workers: ordinary row operations only (no TRUNCATE, REFERENCES or
+-- TRIGGER). audit_events is read-only for them; they append through
+-- record_service_audit.
+grant select, insert, update, delete on public.tenants, public.platform_staff,
+  public.tenant_memberships, public.tenant_invitations, public.operator_assignments,
+  public.spaces, public.space_assignments to service_role;
+grant select on public.audit_events to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Audited workflows
@@ -621,11 +765,39 @@ begin
 end
 $$;
 
+-- Controlled append path for server workers (service role), e.g. the future
+-- media gateway logging operator reads. The actor is always recorded as the
+-- service; callers cannot claim to be a member or operator.
+create function public.record_service_audit(
+  p_tenant uuid, p_action text, p_target_type text, p_target_id text,
+  p_details jsonb default '{}'::jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is not null then
+    raise exception 'not permitted' using errcode = '42501';
+  end if;
+  if p_action is null or char_length(p_action) > 100
+     or p_action !~ '^service[.][a-z_]+([.][a-z_]+)*$'
+     or p_target_type is null or char_length(p_target_type) not between 1 and 100 then
+    raise exception 'invalid audit event' using errcode = '22023';
+  end if;
+  insert into public.audit_events (actor_id, actor_kind, tenant_id, action, target_type, target_id, details)
+    values (null, 'service', p_tenant, p_action, p_target_type, p_target_id,
+            coalesce(p_details, '{}'::jsonb));
+end
+$$;
+
 -- Postgres grants EXECUTE to PUBLIC and Supabase adds anon/authenticated by
 -- default. Lock every function down, then expose only the API surface.
 revoke all on all functions in schema app_private from public, anon, authenticated;
 revoke all on function
   public.has_tenant_permission(uuid, text),
+  public.has_space_permission(uuid, text),
   public.create_tenant_invitation(uuid, text, text, interval),
   public.revoke_tenant_invitation(uuid),
   public.accept_tenant_invitation(text),
@@ -633,11 +805,16 @@ revoke all on function
   public.admin_grant_operator_access(uuid, uuid, text, interval),
   public.admin_revoke_operator_access(uuid)
   from public, anon;
+revoke all on function public.record_service_audit(uuid, text, text, text, jsonb)
+  from public, anon, authenticated;
 
 -- Helpers used inside RLS policies run as the querying role.
-grant execute on function app_private.is_platform_admin() to authenticated;
+grant execute on function app_private.is_platform_admin(),
+  app_private.is_tenant_editor(uuid, uuid),
+  app_private.space_permission(uuid, uuid, text) to authenticated;
 grant execute on function
   public.has_tenant_permission(uuid, text),
+  public.has_space_permission(uuid, text),
   public.create_tenant_invitation(uuid, text, text, interval),
   public.revoke_tenant_invitation(uuid),
   public.accept_tenant_invitation(text),
@@ -646,3 +823,4 @@ grant execute on function
   public.admin_revoke_operator_access(uuid)
   to authenticated, service_role;
 grant execute on all functions in schema app_private to service_role;
+grant execute on function public.record_service_audit(uuid, text, text, text, jsonb) to service_role;

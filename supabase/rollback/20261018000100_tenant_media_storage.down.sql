@@ -2,6 +2,8 @@
 -- Run BEFORE the tenant foundation rollback. Back up and empty the bucket
 -- through the Storage API first: deleting the bucket row fails while objects
 -- still reference it, which is intentional.
+-- Hosted Supabase may also reject direct DELETE on storage tables; if so,
+-- delete the empty bucket through the Storage API instead of the last line.
 
 drop policy if exists openview_tenant_media_insert on storage.objects;
 drop policy if exists openview_tenant_media_select on storage.objects;

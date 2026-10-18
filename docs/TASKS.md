@@ -135,3 +135,13 @@ Out of scope, remaining P1: Next.js server-runtime migration (static export forb
 - Checks on this branch: typecheck, lint, 12 application tests, 19 Studio tests, 29 database tests and the static production build all passed. The static viewer was smoke-tested from out/.
 - Codex review points: role and permission matrix; editors are tenant-wide rather than space-assigned; admins need self-assignment for content; owner transfer is service-role only; operator reads are unaudited; storage objects are immutable to clients; server-runtime migration sequence.
 - Remaining P1: server-runtime migration with Supabase SSR sessions, sign-in, MFA and invitation UI with email, rate limiting, a real Supabase test run plus end-to-end auth/storage tests, a staging project, backup/restore drill and authenticated seeding of Room 101/USquare.
+
+### Revision 2 after Codex review (Claude Code)
+
+- Addressed docs/CLAUDE_TENANT_FOUNDATION_REVIEW.md (codex/commercial-launch-research) for reviewed head 8a2c8c0:
+  - **R1:** the storage migration aborts instead of adopting a conflicting or non-empty existing bucket.
+  - **R2:** the service role is read-only on audit_events and appends through record_service_audit. Its truncate/references/trigger privileges are removed everywhere, and an append-only trigger guards owner statements (trust boundary documented).
+  - **R3:** audit sequence privileges are revoked from all API roles.
+- Editor scope resolved to the architecture as written. Editors act only in spaces assigned through the new space_assignments table, enforced by has_space_permission for space rows and media. Owners, reviewers and assigned operators remain account-wide. This is a new shared contract: table space_assignments, RPC has_space_permission and AuthorizationBackend.hasSpacePermission.
+- Checks: typecheck, lint, 14 application tests, 19 Studio tests, 43 database tests (PGlite, simulated Supabase) and the static production build passed. The runtime audit is 0. Mutation runs confirmed each reintroduced defect fails the suite.
+- Still open: real Supabase verification (no Docker or Supabase CLI here), the Storage API and auth end-to-end tests, and server-session integration. Tenant isolation remains unverified on Supabase; P1 is not complete.

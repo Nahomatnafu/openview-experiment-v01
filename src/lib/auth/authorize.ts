@@ -1,4 +1,9 @@
-import { isPermission, type Permission } from "./permissions";
+import {
+  isPermission,
+  isSpacePermission,
+  type Permission,
+  type SpacePermission,
+} from "./permissions";
 
 // Server-side authorization boundary, independent of Next.js. It is not wired
 // into routes yet: the app is a static export, so cookie sessions, Proxy and
@@ -21,6 +26,9 @@ export interface AuthorizationBackend {
   // Must call public.has_tenant_permission with the caller's JWT, not with a
   // service-role client.
   hasTenantPermission(tenantId: string, permission: Permission): Promise<boolean>;
+  // Must call public.has_space_permission with the caller's JWT. Editors pass
+  // only for spaces assigned to them.
+  hasSpacePermission(spaceId: string, permission: SpacePermission): Promise<boolean>;
 }
 
 export class AuthorizationError extends Error {
@@ -68,4 +76,18 @@ export async function requireTenantPermission(
   if ((await backend.hasTenantPermission(tenantId, permission)) !== true)
     throw new AuthorizationError(403, "You do not have access to this.");
   return { ...session, tenantId };
+}
+
+export async function requireSpacePermission(
+  backend: AuthorizationBackend,
+  spaceId: unknown,
+  permission: SpacePermission,
+): Promise<VerifiedSession & { spaceId: string }> {
+  if (!isSpacePermission(permission))
+    throw new Error(`Not a space permission: ${String(permission)}`);
+  const session = await requireSession(backend);
+  if (!isUuid(spaceId)) throw new AuthorizationError(400, "Invalid space.");
+  if ((await backend.hasSpacePermission(spaceId, permission)) !== true)
+    throw new AuthorizationError(403, "You do not have access to this.");
+  return { ...session, spaceId };
 }
