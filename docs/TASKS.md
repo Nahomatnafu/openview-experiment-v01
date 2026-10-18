@@ -108,3 +108,21 @@ October 18, 2026. Branch codex/usquare-nadir-repair; integration owner Codex.
 - Saved a localized downward-view repair as Modern bedroom · repaired bed and floor. Original hashes and second viewpoint preserved; zero lossless-master changes outside the selected mask. Eight geometry/mask tests and live viewer inspection completed. See USQUARE_NADIR_REPAIR_VERIFICATION.md. Wider P0 quality/photographer acceptance remains open.
 - Claude Code is assigned an isolated P1 tenant/account foundation slice on codex/claude-tenant-foundation, based on this branch. See CLAUDE_CODE_HANDOFF.md for scope, contracts, security checks and delivery. Schema/persistence/dependency proposals must be recorded before implementation and reviewed by Codex before integration. No concurrent shared-contract implementation is assigned to Codex in this handoff.
 - Codex retains review, merge and release ownership. Cloud provisioning, live billing, DNS changes and public launch are not part of this assignment.
+
+## P1 tenant and authorization foundation (Claude Code) — PROPOSAL, provisional
+
+October 18, 2026. Branch codex/claude-tenant-foundation from codex/usquare-nadir-repair. Contributor: Claude Code. Integration owner and reviewer: Codex. Everything below is provisional until Codex reviews the shared contracts; no other branch should depend on them yet.
+
+Scope (database and authorization foundation only):
+
+- Supabase SQL migrations under supabase/migrations: tenants, tenant_memberships (owner/editor/reviewer), tenant_invitations (hashed, single-use, expiring, email-bound), platform_staff (admin/operator, not client-editable), operator_assignments (explicit, expiring, revocable, reasoned), append-only audit_events and a minimal tenant-owned spaces table. Every table has RLS enabled; anon gets no table access; authenticated gets column-limited grants only.
+- One permission matrix as the source of truth: SQL has_tenant_permission(tenant, permission) used by every policy, mirrored by a TypeScript matrix that a test proves identical. AI generation and release publication are granted to no client role; operator access requires an active assignment and an aal2 (MFA) session.
+- Private tenant-media storage bucket (JPEG/PNG/WebP only) with path <tenant>/<space>/<file>; read/upload policies check the tenant permission and that the space belongs to that tenant. No client update/delete of stored objects (immutable assets).
+- Security-definer functions for tenant provisioning (admin), invitation create/revoke/accept and operator grant/revoke; all audited. Tenant roles are not placed in JWT claims, so membership removal takes effect on the next query.
+- Framework-agnostic server authorization helpers (fail closed, validate IDs, ask the database, never trust client-supplied roles). Not wired into Next.js in this slice.
+
+Persistence: new cloud schema only; the existing IndexedDB walkthrough, local Studio and phone demo are untouched. Manual rollback script provided and tested.
+
+Dependencies (devDependencies only, exact versions): @electric-sql/pglite (real PostgreSQL compiled to WASM, used to execute the actual migrations in tests without Docker), pg and @types/pg (run the same suite against a disposable real Supabase database later). No runtime dependency changes; @supabase/ssr and @supabase/supabase-js are deferred to the server-runtime migration.
+
+Out of scope, remaining P1: Next.js server-runtime migration (static export forbids cookies, Proxy and server actions), Supabase SSR session handling, sign-in/MFA UI, email delivery, staging project, backup/restore drill, seeding Room 101/USquare, and a run of these tests against real Supabase Auth/Storage. PGlite results simulate Supabase auth claims and storage tables; they do not verify tenant isolation on Supabase.
