@@ -117,3 +117,11 @@ October 18, 2026. Codex owns codex/commercial-launch-research; Claude retains co
 - No schema, application source, dependency or lockfile changes. No Clerk account/migration, paid resource, AI generation, billing setup, DNS change or public website edit. Do not cherry-pick changes into Claude’s work merely to switch authentication.
 - Proposed sharing/payment contracts depend on review of P1 identity, tenant and permission contracts. Codex will reconcile those before implementation. Next slices: secure publication links; embeds/QR; test-mode billing; marketing preview.
 - Documentation verification: local relative links, fee calculations, git whitespace and explicit source/assumption distinctions. Runtime tests are not rerun for documentation-only changes; this research is not evidence that security or payments have been implemented.
+
+## Owner review archive and Claude PR review
+
+October 18, 2026. Codex owns the review on codex/commercial-launch-research; isolated source checkout codex/review-tenant-foundation reviews PR #1 head 8a2c8c0.
+
+- Saved REVIEW_INBOX.md and OWNER_DECISIONS_PENDING.md with all summaries/details, confirmed requirements and unanswered decisions. This records no new approvals.
+- Independently reproduced development test results and saved CLAUDE_TENANT_FOUNDATION_REVIEW.md. Findings: pre-existing permissive bucket not reconciled; service-role audit writes/deletes; inherited audit-sequence privileges. Known assigned-space editor mismatch requires contract resolution.
+- No implementation, dependency or lockfile edits, GitHub approval, merge, cloud migration, paid generation or deployment. Real Supabase/session/Storage verification remains open; no Docker/CLI/psql found on PATH.
