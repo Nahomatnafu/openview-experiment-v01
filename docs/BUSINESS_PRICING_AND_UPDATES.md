@@ -1,6 +1,6 @@
 # OpenView business pricing and website updates
 
-Updated October 16, 2026. Proposal for owner review; no live pricing, billing products or legal entity has been changed. Read [the short approval summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) first. Technical implementation is in [PRODUCTION_ARCHITECTURE.md](PRODUCTION_ARCHITECTURE.md).
+Updated October 18, 2026. Pricing and legal proposals below originated October 16 and remain unapproved; current production rollout requirements are added below. Proposal for owner review; no live pricing, billing products or legal entity has been changed. Read [the short approval summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) first. Technical implementation is in [PRODUCTION_ARCHITECTURE.md](PRODUCTION_ARCHITECTURE.md).
 
 ## Offer and positioning
 
@@ -45,7 +45,7 @@ Room first-year example assumptions: 4 hours onboarding × $40/hour = $160; trav
 
 At $79 monthly, annual revenue is $948 and approximate annual fees are $37.73 (12 × $3.144, rounded by actual transactions). With the same $435 direct cost assumptions, contribution is about $475.27. At only one collected monthly payment, the initial production cost is not recovered. Annual prepayment improves cash flow but the discount reduces margin.
 
-Infrastructure estimate: Vercel $20 + Supabase $25 + Trigger $10 = $55/month base, plus a planning allowance of $15–50 for email, monitoring, separate object backups and domain renewal. Total starting platform budget about $70–105/month before AI, transaction fees, overages and existing marketing hosting. At ten clients, allocating $10/client/month is plausible; at two clients, it understates fixed-cost allocation. Cloudinary Plus adds $99/month if selected; start with Supabase Storage and revisit after measuring delivery needs.
+Updated production allowance: approximately $100–150/month including small separate staging, email, monitoring, independent media backups and contingency. Vendor anchors and assumptions are in PRODUCTION_ARCHITECTURE.md. Add actual AI, overages, payment fees, existing marketing hosting/domain renewal, taxes and labor. The earlier $70–105 estimate was a leaner prototype baseline. At ten clients this allowance allocates $10–15/client/month; at two clients it is $50–75/client/month. Optional Cloudinary is additional, not required for launch.
 
 US standard Stripe domestic cards are 2.9% + $0.30; Billing pay-as-you-go adds 0.7% of billing volume. International cards, currency conversion, disputes, optional Tax and other products have additional fees. ACH may be useful for larger annual contracts but introduces settlement/failure handling. Use actual invoices in profitability reporting. [Payments pricing](https://stripe.com/pricing), [Billing pricing](https://stripe.com/billing/pricing).
 
@@ -101,7 +101,7 @@ Choose entity structure with a qualified local adviser, considering liability, t
 
 ## Proposed openviewhomes.com updates
 
-Observed current site copy: from $125 per property (not per room), up to ten panoramas, photography/editing/stitching/hotspots/hosting, and 24-hour delivery. This needs a coordinated update after pricing approval; do not overwrite existing customer agreements.
+Historically observed site copy (October 16; live page could not be reverified October 18): from $125 per property (not per room), up to ten panoramas, photography/editing/stitching/hotspots/hosting, and 24-hour delivery. This needs a coordinated update after pricing approval; do not overwrite existing customer agreements.
 
 Draft hero: **Show your space. Then show its possibilities.** Supporting copy: **Professional 360° photography, connected virtual tours and three custom design variations—managed together with ongoing hosting and support.** CTA: **See the Room 101 demo** and **Get a space quote**. Use original/concept labels directly on comparison examples.
 
@@ -120,3 +120,19 @@ Update pricing cards, quote form area/viewpoint fields, FAQ, gallery labels, ord
 ## Owner decisions before launch
 
 Approve or revise: tier amounts/caps; 12-month commitment and annual renewal policy; designated design-space scope; travel radius; maintenance allowance; extra-work rates; first-five-client discount; original/AI delivery promises. Then confirm jurisdiction, entity/account setup and production vendor accounts. These decisions do not block local demo development.
+
+## October 18 production launch and quality update
+
+Read [the completion plan](PRODUCTION_LAUNCH_PLAN.md) and [short architecture summary](PRODUCTION_ARCHITECTURE_SUMMARY.md). The pricing table remains a proposal; no live Stripe products or website prices have changed. Confirm website repository, host, DNS and current public copy before implementing the migration.
+
+The user identified a severe nadir distortion in the staged USquare first view. It must not be marketed as a finished production example until repaired or explicitly excluded through an approved coherent tour. Previous generation charges bought attempts, not guaranteed acceptable designs. Whole-room staging near camera positions needs a stricter scope/feasibility check; do not include unlimited furniture rearrangement under a simple signup design.
+
+Before accepting a paid package, confirm capture/layout feasibility, deliverable viewpoints, permitted AI processing, exact design scope and the client approver. Photography, corrections, every failed attempt and full 360 review are labor. Keep the three accepted signup variations separate from model-run counts; internal technical retries do not consume an extra client design entitlement. Additional requested concepts or revisions require an accepted quote. If a promised concept cannot pass quality, agree an alternative or remedy under the contract; do not substitute original-only delivery silently.
+
+Current local measured AI charges: USquare two-view staging $0.491124, rug removal $0.486272. Confirmed pilot ledger total $3.348767, with $2.50 still reserved pending reconciliation. These are historical examples, not a price list. Track cost per accepted complete tour and include time fixing geometry. The $13 reported provider balance is not a fresh verified balance or a standing production spending authorization.
+
+Website release requires a passing approved demo, matching quote/checkout limits, clear original-versus-concept labeling, support and privacy links, Client login, and links/embeds pointing to the production tour domain. Approve all three tier prices, first-year annual incentive, renewal amount, term and cancellation policy before publishing. Existing customer contracts remain unchanged. Client separation, backups, restored images, mobile delivery and Stripe lifecycle tests are hard launch gates, not optional enhancements.
+
+Use the revised $100–150 platform allowance in new forecasts. At ten clients, replacing the earlier $10/month allocation with $15/month lowers the earlier Room first-year contribution example by $60, before any extra correction time. At only two clients the fixed-cost allocation is substantially higher; the example margin is not representative. Model three scenarios before launch: expected, double correction labor, and higher traffic. Include engineering setup separately from monthly hosting.
+
+The standard US payment anchors were rechecked October 18: domestic-card processing 2.9% + $0.30 and pay-as-you-go Billing 0.7% of Billing volume, with other fees depending on method and product. [Payments](https://stripe.com/pricing), [Billing](https://stripe.com/billing/pricing). Legal/entity paragraphs above are planning context, not new jurisdiction-specific advice; owner confirms the legal/business setup privately before live billing.

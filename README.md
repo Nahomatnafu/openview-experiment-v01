@@ -56,3 +56,7 @@ Run npm run studio:ai for the private local operator editor at http://localhost:
 Start planning review with docs/PRODUCTION_ARCHITECTURE_SUMMARY.md and docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md; the corresponding full documents contain implementation and cost detail.
 
 For a temporary read-only phone tour on the same Wi-Fi, run `npm run studio:phone` alongside `npm run studio:ai`, then use **Phone preview** in the Studio for the address and pairing code. See scripts/room101-ai/README.md for expiry and network requirements.
+
+## Production completion roadmap
+
+Start with [the plain-English production summary](docs/PRODUCTION_ARCHITECTURE_SUMMARY.md), then [milestones and acceptance gates](docs/PRODUCTION_LAUNCH_PLAN.md). The [architecture](docs/PRODUCTION_ARCHITECTURE.md) and [business summary](docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) distinguish proposed production work from the local demo. The USquare nadir defect is an open quality blocker; passing software tests does not certify generated geometry.

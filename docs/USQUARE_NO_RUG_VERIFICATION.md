@@ -26,3 +26,7 @@ Whole-image generation is not pixel-locked outside the rug: fine textures and il
 ## GitHub delivery
 
 The revision branch includes the previously unpushed brush/blending tools, phone preview, Nano Banana and blue-wall experiment notes, and USquare/fullscreen work. The source and documentation are delivered to the existing private GitHub repository. Private-fixtures is ignored; images, paid-call scripts containing private experiment inputs, local logs and runtime pairing details are not part of Git history. Photo storage and backup remain local until the planned private cloud storage is configured.
+
+## October 18 review correction
+
+After the initial verification, the user inspected the first USquare view downward and found a severe vortex/pinch where the generated bed reaches the nadir. The earlier flat-image and partial-view review missed this. Rug removal was achieved, but overall 360 geometry was not validated sufficiently. The affected candidate is not client-ready. Source/parent/output comparison and a pole-aware correction or layout change are required; see PRODUCTION_LAUNCH_PLAN.md. No corrective generation has been performed in the planning update.

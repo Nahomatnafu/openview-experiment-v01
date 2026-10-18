@@ -90,3 +90,13 @@ October 18, 2026. Branch codex/usquare-remove-rug; integration owner Codex.
 - Kept the previous staging available; new variation appears last/default in the private space catalog. Fine texture changes remain possible with whole-image edits.
 - Typecheck, lint, production build, seven application tests and nineteen Studio tests passed. See USQUARE_NO_RUG_VERIFICATION.md.
 - Synchronize this branch and its five previously unpushed ancestor commits to the private GitHub repository. Property photos, local generation records and credentials remain excluded.
+
+## Production completion roadmap and nadir defect
+
+October 18, 2026. Branch codex/production-completion-plan; integration owner Codex.
+
+- Drafted canonical PRODUCTION_ARCHITECTURE.md, simplified summary and PRODUCTION_LAUNCH_PLAN.md with six milestones, ownership/dependencies, role model, tenant/storage contracts, mobile acceptance, multi-model AI/cost accounting, approval/release transactions, domain integration, billing and operations. Updated business planning with the production allowance and quality dependencies.
+- User-reported severe USquare first-view nadir/bed distortion overrides earlier incomplete visual acceptance. Historical verification notes corrected. P0 requires source/parent/output comparison, pole-aware review, camera-placement checks and a repair/rejection decision before client release. No new image generation was run for planning.
+- Recommended operating allowance $100–150/month plus variable usage, existing website/domain costs, payment fees and labor; pricing tiers remain proposals. Suggested controlled-pilot estimate 8–12 working weeks is conditional, not a committed date.
+- P1 cloud/account foundation can proceed independently of P0 research. Operator-only AI and three variations at signup remain confirmed requirements. Owner supplies account/site access, approves prices/terms/budgets and accepts the demo before live launch.
+- Documentation-only revision: validate local Markdown links, required coverage and git whitespace; runtime checks last passed on a6b3e26 and are not evidence of panorama realism. Push the reviewed planning branch to the private GitHub repository; no public deployment or billing changes.

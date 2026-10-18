@@ -1,27 +1,66 @@
-# OpenView production plan — quick review
+# OpenView production plan — plain-English review
 
-October 16, 2026. [Detailed technical plan](PRODUCTION_ARCHITECTURE.md).
+October 18, 2026. This is the proposed path to a client-ready service, not a claim that the demo is ready. [Detailed architecture](PRODUCTION_ARCHITECTURE.md) · [Build milestones and launch checklist](PRODUCTION_LAUNCH_PLAN.md) · [Pricing summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md).
 
-**The product:** each client has spaces. Each space has one original tour and alternate design versions, using the same camera positions and connections. Clients can manage photos and hotspots. Only you create AI versions.
+## What we are building
 
-**Protect image quality:** keep the full 25 MB photographs throughout the agreed retention period. Make small previews for speed and analysis. Edit only selected areas using high-detail crops. Save a full-resolution composite, then serve zoomable image tiles so visitors get sharp detail without downloading the whole master. The current local demo already makes full-resolution composites; production tile delivery is next.
+A client signs in, sees only their properties, uploads photographs and edits the circles connecting rooms. You create AI designs using a prompt and red selection brush. You and the client review them before you publish. Visitors receive a permanent link that works on a phone or computer without your PC running.
 
-**AI workflow:** Gemini suggests the same object in both views → you check the match and refine red outlines → an image model edits both views with a shared design reference → you review the draft → save a new variation. Object matching and generated edges still need human review. The originals stay available. No promise of perfect automatic room consistency.
+Keep openviewhomes.com as the public website. Add app.openviewhomes.com for the editor/accounts and tours.openviewhomes.com for shared tours. Add Client login, approved examples and a quote/signup path to the existing site. No new domain is needed; hosting, HTTPS and DNS still need setup.
 
-**Hosting:** use Supabase for accounts, client records and private images, Vercel for the app, and a background worker for processing. Keep Cloudinary as an optional later upgrade. Plan roughly $70–105/month in initial platform costs, plus AI, payment fees, traffic overages and your labor. This is a budget, not a guaranteed flat bill.
+## First, fix the bed distortion properly
 
-**Domain:** keep openviewhomes.com. Put your editor at app.openviewhomes.com and tours at tours.openviewhomes.com. No second domain purchase needed.
+Your screenshot shows a real defect at the floor directly below the camera. Our previous review missed it. It appears generated bed content reaches the panorama's bottom point, where the image wraps into one viewing direction. We must compare the originals and intermediate edits before assigning the cause; your Photoshop work is not automatically to blame.
 
-**What is built locally:** the upload/connection prototype, Room 101 versions, Gemini proposals, red editable selections, paired AI-edit jobs, original-preserving composites, draft review and explicit variation saving. The original white CSS circle is available alongside floor and wall styles. Paid generation and visual quality verification are recorded separately in the verification document.
+The plan is to inspect the floor through a downward-facing view, protect valid original areas, and prevent virtual furniture from occupying a camera location. If the proposed bed conflicts with the camera, change the layout or capture another position. A different model alone may not solve that. Every design must pass a full 360 review—including floor, ceiling, seams and all angles—before a client sees it as approved. The affected USquare view is not launch-ready yet.
 
-**Before real clients:** connect production accounts/storage, enforce client/operator permissions, finish reliable upload/publishing, test backups and billing, approve service terms/prices, test phones and zoom quality, and review both Room 101 hotspot positions. Local files and localhost are not production hosting.
+## The workflow we should finish
 
-**Later:** floor-plan minimap, richer hotspots and analytics, guided video routes, then measured floor plans and real 3D animation using additional capture/geometry. Two panoramas alone are not a reliable 3D scan.
+1. **Upload and connect:** keep your full-quality originals, upload with progress/retry, name positions, add/move/delete hotspots and choose where visitors face after moving.
+2. **Save safely:** cloud saves survive closing the browser or changing devices. Failed saves show a clear error. Replacing a photo creates a new version and flags connections or AI designs needing review.
+3. **Create a design:** you select/brush the object in each view, type the change, choose a model and see the spending limit. Generation runs in the background; you can leave and return.
+4. **Compare and review:** view original versus generated results at the same angle. Compare multiple models and inspect the entire tour, not just an attractive preview.
+5. **Approve, then publish:** the client approves the exact design. You publish it. Drafts never silently change the live tour; one action can restore the previous release.
+6. **Share and maintain:** clients get branded links/embeds, subscriptions, invoices and support. Public, unlisted and private tours have clearly different access rules.
 
-**Approve next:** Supabase-first storage; existing-domain subdomains; original-preserving tile pipeline; operator-reviewed AI workflow. Review pricing separately in the business summary.
+Clients can still manage images and hotspots. AI remains under your control. Three designs are included once at signup and stay hosted while subscribed; extra designs are paid work.
 
-### Latest demo improvement — October 17
-You can now brush the area to change and erase anything that must stay. New edits blend softly into the original; give replacements space for their new shape and shadow. A larger viewer and stacked phone layout make review easier. This improves the cutout problem, but realistic matching across angles still needs human review. Real-phone testing and secure sharing remain to do.
+## What protects quality and client information
 
-### Phone preview now available
-Open **Phone preview** in AI Studio for a Wi-Fi link and pairing code. Your phone can compare saved room versions and walk between both positions. It cannot run AI edits. Keep this computer awake; the preview expires after eight hours. This is a local demo, with production hosting and accounts still planned.
+Supabase is the recommended starting point for sign-in, client records and private photo storage. Vercel hosts the application; a background worker handles image processing and AI. Cloudinary is optional later. Clients cannot access one another's images, jobs or tours. Operator accounts require extra sign-in protection, and API keys stay off the browser.
+
+Keep original 25 MB-class photos; send smaller previews and zoomable image tiles to phones. Small file size is not the only goal: we compare sharpness, colors and geometry. Generated 4800 x 2400 results are not equivalent to the 11904 x 5952 originals. Back up both the database and the actual picture files, and prove a restore works.
+
+## Phone experience
+
+A responsive website comes first, so there is no app installation requirement. Portrait and landscape should use the full available screen, with easy exit, pinch/drag, readable controls and original/design switching. Some phones require manual rotation; we will not promise forced landscape everywhere. Test real iPhones and Android phones on cellular, including fullscreen, slow connections and repeated room changes. Private offline photo caching stays out of the first release.
+
+## AI choices and spending
+
+Keep the working Gemini route as a baseline and compare a newer Google model and an OpenAI editing model through available approved endpoints. Each comparison shows real cost and results. Model availability and limits must be checked before use; no hidden paid retries or silent model changes.
+
+Track estimates, reserved money, actual charges, failed attempts, operator time and cost per accepted tour. Set limits per job, client and month. A failed image is still a possible provider charge. The current approximately $0.49 two-view experiments do not represent the full cost of a usable client design. No paid generation was performed while drafting this plan.
+
+## Build order and budget
+
+| Step | Result |
+| --- | --- |
+| 1 | Diagnose and correct/reject the panorama geometry defect |
+| 2 | Set up accounts, client separation, private storage and staging |
+| 3 | Complete uploads, hotspots, cloud saving and published original tours |
+| 4 | Add reliable multi-model AI jobs, review and approval |
+| 5 | Connect the website, mobile delivery and Stripe |
+| 6 | Test security/backups/billing, then onboard 3–5 invited clients |
+
+Allow roughly **8–12 working weeks** for a controlled pilot with one focused engineer and your reviews, subject to account access and the AI quality problem. Re-estimate after the first two steps; this is not a fixed delivery promise.
+
+Budget **about $100–150/month** for the early production platform and a small test environment, plus AI, usage overages, payment fees, existing website/domain costs and labor. Development effort is separate. The existing $79/$149/$299 service tiers remain proposals, not approved live prices. We should measure real correction time before finalizing margins or advertising three designs.
+
+## What you will need to approve or provide
+
+- Access invitations for the domain/site, hosting, Supabase, email sender and Stripe; keep passwords and financial IDs private.
+- Final price tiers, included scope, annual offer, cancellation/retention terms and AI spending limits.
+- A named client approver and permission to process/publish each property's images.
+- Test phones and a small pilot group once the demo passes the release checklist.
+
+My recommendation is to start with the geometry investigation and secure cloud foundation. Broad whole-room transformations stay experimental until they pass the same quality checks as smaller edits. Floor plans and actual 3D animation come after a dependable tour service.

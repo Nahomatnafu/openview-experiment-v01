@@ -36,3 +36,7 @@ USquare has no guessed navigation hotspots. Switch using Position or Next positi
 ## Remaining review
 
 Physical iOS/Android orientation, browser chrome and touch behavior; photographer-approved USquare hotspot locations; consistent furniture identities and geometry across generated angles; production catalog/auth/storage migration. No live website, billing settings or cloud hosting changed.
+
+## Subsequent geometry finding — October 18
+
+User review exposed severe bed/nadir distortion in the first USquare viewpoint. Earlier visual staging review did not certify pole geometry. Do not use the affected concept as an approved production demo. The production plan now requires full spherical review, camera-placement checks and regression evidence.

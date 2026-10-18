@@ -1,250 +1,204 @@
-# OpenView production architecture and launch plan
+# OpenView production architecture
 
-Updated October 16, 2026. Integration owner: Codex. Working branch: codex/room101-ai-editor.
+Updated October 18, 2026. Draft implementation specification, not a production-readiness claim. Integration owner: Codex; branch codex/production-completion-plan. This revision supersedes the October 16 architecture and subsequent prototype notes where they conflict.
 
-OpenView will sell photographed virtual tours and optional AI design variations of the same physical space. Keep openviewhomes.com as the public marketing site. Build Studio at app.openviewhomes.com and a read-only tour experience at tours.openviewhomes.com. These domains are proposed, not provisioned.
+Start with [the plain-English summary](PRODUCTION_ARCHITECTURE_SUMMARY.md). Delivery milestones and release gates are in [the completion plan](PRODUCTION_LAUNCH_PLAN.md). Commercial proposals remain in [business pricing](BUSINESS_PRICING_AND_UPDATES.md). No vendor accounts, DNS, live prices or production resources were changed by this planning task.
 
-The first release serves photographers and venue clients. Clients may upload or replace photos and edit hotspots. Only OpenView operators may run AI or create AI design variations. Each subscription includes three variations created at signup, hosted while the subscription remains active. Additional variations are paid work. This is not three new variations every month.
+## 1. Product and launch boundary
 
-## Current foundation
+OpenView is a managed photography and virtual-tour service: one client account owns venues and spaces; a space has photographed viewpoints, an original tour and separately labeled AI design variations. Clients upload/replace photos and edit hotspots. OpenView operators run AI, review quality and publish. Client feedback and approval are recorded before new designs go live. Three variations are included at signup and hosted while subscribed; this does not refresh monthly. Extra variations require an accepted quote.
 
-The existing independent OpenView repository contains a static Next.js application, Pannellum adapter and floor-ring/wall-circle CSS, panorama import, and transactional Dexie persistence. Its Walkthrough ID is a fixed singleton; photos are attached directly to scene IDs. It has no cloud accounts, tenant isolation, subscriptions or AI backend. Retain the viewer and interaction work, but migrate the ownership model before adding production features.
+Launch with connected photographic tours, reliable client authoring, operator-controlled AI drafts, approvals, publish/rollback, branded links/embeds, mobile viewing, billing and support. Do not promise universal room redesign, exact 3D reconstruction or instant generation. Floor plans, guided video and reconstructed 3D are later milestones, not launch dependencies.
 
-The Room 101 experiments are full-panorama generative edits. Originals are 11904 × 5952; comparison copies are 2560 × 1280; generated variants are 1774 × 887. They demonstrate the concept but also show texture and geometry drift. Do not equate a generated 2:1 image with a geometrically faithful panorama, or upscaled output with recovered original detail.
+## 2. Evidence and known failures
 
-The public website currently advertises photography from $125 per property, hosting, up to ten panoramas and delivery within 24 hours. Replace this only after approving the bundled, size-based subscription proposal in BUSINESS_PRICING_AND_UPDATES.md. Keep AI design turnaround separate from the original-tour delivery promise.
+Existing local code provides upload-first panorama viewing, IndexedDB persistence, connection editing, the supplied white Kuula-style ring, red paint/erase selections, Gemini object proposals, crop-based compositing, operator AI jobs, saved variations and a temporary paired phone viewer. These are separate prototypes, not one production account system. The paid editor is Room 101-specific; USquare is a private catalog experiment. Local files, JSON budgets and pairing codes must not become the cloud architecture.
 
-## Product hierarchy
+Original captures are 11904 x 5952. Recent whole-room Gemini outputs are 4800 x 2400; older experiments differ. Some masked edits preserve full-resolution source pixels, but whole-room generations do not. A 2:1 shape is necessary for these full panoramas, not proof that generated content maps correctly onto a sphere.
 
-Organization and membership → client → property or venue → space → viewpoints.
+The user reported a severe bed pinch at the USquare first capture's nadir on October 18. The prior review confirmed rug removal but missed this; it does not establish production geometry quality. That generated viewpoint is not client-ready. The leading hypothesis is generated bed content reaching the bottom pole, where all horizontal positions converge to one viewing direction. Other possible contributors include a source cleanup defect, projection metadata, crop/resampling or viewer configuration. Do not attribute the defect to Photoshop without comparison. No corrective generation was performed in this planning task.
 
-A space owns a graph of viewpoints and connections. It also owns versions: Original, White chairs, Wedding, Conference, Reception and so on. Each version maps every viewpoint to an immutable panorama asset revision. The same physical Room 101 should remain one space with multiple design versions. A duplicate space is a separate operation that receives new IDs and independent editing history.
+## 3. Panorama quality: first release blocker
 
-An AI version can be displayed as its own card under the client without pretending it is another captured room. Its published viewer always shows an AI concept label and offers access to the original capture.
+### Diagnose and prevent the nadir failure
 
-Maintain these distinctions:
+1. Inspect the untouched submitted capture, first staged version, rug-removal version and untrimmed provider response at identical yaw, pitch and field of view. Render each in an independent cubemap preview as well as Pannellum. Inspect downwards, upwards and across the longitude seam, not only the flat image.
+2. Verify full versus partial panorama metadata, the 2:1 image window, row extraction, orientation, interpolation, color profile and source hashes. Compare the bottom pole of the original before concluding the generation caused it.
+3. Create a downward-facing perspective/cube-face diagnostic. The nadir is the bottom viewing direction, so object detail spanning the entire bottom row cannot represent independent physical points. Correct in a projection with usable local geometry, then reproject; repeatedly repainting a flat stretched strip is insufficient.
+4. Preserve a valid original floor/nadir region for edits that do not affect it. Keep seams, ceiling, doors, windows and unselected furniture protected by default. A protected floor cannot simply be pasted over furniture; if the proposed furniture overlaps it, revise the layout or explicitly solve the geometry and occlusion.
+5. Record camera locations and a measured placement exclusion footprint. A staged solid object must not occupy the camera position or make the walkthrough pass through furniture. For each capture, review furniture clearance at the camera and along navigation routes. A panorama angular mask alone is not a metric floor plan.
+6. If the desired bed placement conflicts with a camera location, move the design, recapture from a free location, or keep that view original/exclude it explicitly from the concept. Do not quietly mix versions or hide the defect by restricting vertical look. Perspective editing is an experiment to validate, not a guarantee of a repair.
 
-- Original master: immutable photographic file with checksum and capture metadata.
-- Current photographed tour: approved original or replacement captures, with revision history.
-- Design version: an original-based or explicitly parented edit, with prompts, references and provenance.
-- Template: reusable instructions, selected object roles and design assets; applying it creates a new draft, not a silently overwritten tour.
-- Published release: immutable snapshot of assets, graph and display settings. Draft changes do not alter the live tour until published.
+Use overlapping perspective crops for ordinary objects and explicit upward/downward projections near poles. Composite approved masks back into immutable source revisions with seam-aware sampling, occlusion protection and shadow regions. Record projection parameters. Compare view directions at seams after compositing and after tiling. Pannellum supports [cube maps](https://pannellum.org/documentation/examples/cube-map/) and [multiresolution delivery](https://pannellum.org/documentation/examples/multiresolution/); those formats do not repair bad generated geometry by themselves.
 
-## Production stack
+### Acceptance evidence for every AI version
 
-| Component | Initial choice | Responsibility |
+Review all viewpoints in the actual 360 viewer: level sweep, ceiling, floor, pole close-ups, wrap seam, object boundaries, contact shadows, mirror/window reflections, doors and walk paths. Compare originals at matching camera settings. Check furniture identity, layout, colors and art across every connected angle. Reject any visible pinch, duplicated/missing object, floating furniture, impossible camera occupancy or altered structural opening.
+
+Automate dimensions, file integrity, seam/pole anomaly flags, source/mask validity, protected-region pixel differences for masked composites, and missing-view checks. Treat anomaly models as triage, not approval. Save reviewer, time, asset hashes and findings. Any subsequent pixel or graph change invalidates relevant approvals. A failed view blocks the version; an intentionally excluded viewpoint requires a new coherent graph and explicit approval.
+
+Capture checklist: level tripod, adequate light/overlap, accurate camera labels and height, walkable camera positions, extra angle where furniture might be staged, optional measured floor sketch, preserved camera originals and a separate Photoshop-cleaned revision. For nadir cleanup, keep a source/reference patch where possible. Do not overwrite capture truth.
+
+## 4. Hosting and website integration
+
+Keep openviewhomes.com for marketing, app.openviewhomes.com for accounts/Studio and tours.openviewhomes.com for approved tours. No separate domain purchase is needed. These subdomains are proposed, not configured. Confirm registrar/DNS owner, existing website repository/host and deployment access before implementation. The live marketing site could not be retrieved by the research tool on October 18; earlier observations of its price text are historical and must be rechecked before editing.
+
+Use the existing React/Next code as the starting point, migrate from static-only export to a server-capable Studio deployment, and retain the engine adapter. Public tours remain read-only. Initial recommendation: Vercel hosting, Supabase Auth/Postgres/private Storage and Trigger.dev background processing. One backend and one job system are sufficient initially. Keep image transformations and AI out of request-duration-bound web handlers. Cloudinary is optional later, not a second required storage service.
+
+Proposed topology:
+
+~~~mermaid
+flowchart LR
+  M[openviewhomes.com] --> A[app.openviewhomes.com: Studio]
+  M --> V[tours.openviewhomes.com: approved viewer]
+  A --> S[Authenticated application API]
+  S --> D[Supabase Auth and Postgres]
+  S --> Q[Durable job queue]
+  Q --> W[Image and AI workers]
+  W --> O[OpenRouter adapters]
+  W --> B[Private originals, drafts and tile storage]
+  V --> G[Release and media access gateway]
+  G --> D
+  G --> B
+  P[Stripe webhooks] --> S
+~~~
+
+Marketing integration: add Client login, approved demo gallery, quote form, privacy/terms and purchase or accepted-quote entry. Preserve existing SEO paths and accepted customer agreements. Embed only approved releases; lazy-load the viewer with poster and open-fullscreen link. Set explicit allowed frame ancestors for approved embedding domains, use exact-origin postMessage if needed, and do not pass Studio session tokens in embed URLs. Private tours should open top-level authenticated pages initially because third-party cookie restrictions complicate embeds.
+
+DNS/TLS steps: prove domain ownership, preserve existing MX/email records, create only approved app/tour records, configure automatic HTTPS, exact auth redirects and custom email domain SPF/DKIM/DMARC, test staging first, then add marketing links. Use host-scoped secure session cookies, explicit origins and no wildcard credentialed CORS. Verify links from outside the home Wi-Fi with the workstation off. No localhost URLs or expiring pairing codes in client delivery.
+
+## 5. Accounts, roles and tenant isolation
+
+For v1, one paying client account is one tenant. A tenant owns multiple venues, spaces and users. OpenView's internal operator access is a separate, audited control-plane role, not a client-editable membership field. A user may belong to multiple clients through explicit invitations. Use one production Supabase project with row-level isolation; stage in a separate project without real client data by default.
+
+Invite-only onboarding for the first cohort. Verified email/password login and password reset through Supabase Auth; optional Google sign-in later. Configure production transactional email and delivery monitoring. Invitations are single-use, expiring, tenant/role/email scoped; membership is granted only after authenticated acceptance. Require MFA for OpenView operators/admins, offer it to client owners, reauthenticate for sensitive actions, and revoke sessions on removal or account compromise. Recovery procedures must not bypass tenant checks. Implement server-validated sessions following [Supabase SSR guidance](https://supabase.com/docs/guides/auth/server-side/nextjs), not trust in browser user objects.
+
+| Role | Allowed actions | Denied by default |
 | --- | --- | --- |
-| Studio | Existing Next.js and React app on Vercel | Authenticated editing, client management, approvals |
-| Viewer | Existing Pannellum adapter and CSS | Panoramas, connections, camera state, spherical overlays |
-| Metadata and auth | Supabase Postgres and Auth | Organizations, memberships, revisions, permissions |
-| Media | Private Supabase Storage initially | Originals, masks, references, derivatives, versioned tiles |
-| Background work | Trigger.dev tasks, with durable job records in Postgres | Image processing, AI calls, quality checks and retries |
-| AI routing | Server-only OpenRouter adapter plus optional provider-specific adapters | Capability checks, generation, analysis, accounting |
-| Billing | Stripe Checkout, Billing and Customer Portal | Bundled subscriptions, optional extra work, invoices and cancellation |
-| Operations | Structured logs, error tracking, metrics and scheduled backups | Failures, spend, usage, recovery evidence |
+| OpenView admin | Tenant provisioning, operator access, billing configuration, emergency unpublish | Unlogged cross-client changes |
+| Assigned operator | Capture import, hotspots, masks, AI jobs, QA, publish/rollback | Spending beyond assigned cap |
+| Client owner | Own billing, invitations within allowed roles, images/hotspots, review/approval | Operator role grants, AI API calls, publishing unreviewed changes |
+| Client editor | Own assigned spaces: photo/hotspot drafts and review requests | Billing, invitations, AI generation and release activation |
+| Client reviewer | Own preview, comments, explicit approve/request changes | Image/graph writes, AI, publishing |
+| Visitor | Approved release under its visibility rules | Drafts, raw masters, prompts, account data |
 
-Use one application backend with separate media workers; avoid introducing a fleet of services for the first clients. The current static export cannot host authenticated APIs. Move Studio to server deployment as a deliberate migration; keep the public tour renderer read-only.
+Every tenant-owned row and object has server-derived tenant scope. Use composite foreign keys/constraints to prevent cross-tenant or cross-space links even when IDs are guessed. Enforce permissions in API and database/storage RLS; tests use at least two tenants, including jobs, uploads, exports, invitations, releases and signed URLs. Service credentials bypass ordinary policies, so restrict them to narrow server/worker operations with explicit scope validation. See [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
-Supabase supports database and storage row-level access policies. Service credentials bypass those protections and must stay in trusted server code. [Database policies](https://supabase.com/docs/guides/database/postgres/row-level-security), [storage policies](https://supabase.com/docs/guides/storage/security/access-control).
+Security baseline: rate-limit auth, invites, uploads, previews and paid jobs; CSRF/origin checks for cookie-authenticated mutations; CSP and text-only user labels; no arbitrary uploaded HTML/SVG; validate URLs and forbid arbitrary server-side remote fetches; defend against SSRF and decompression bombs. Never log secrets, signed URLs, raw images or full private prompts by default. Rotate provider keys and audit administrative access. Stored emails, client records and property photos require scoped exports/deletion and a published privacy policy. Confirm AI provider processing/retention policies before sending client media; restrict provider routing to approved processors. Client consent to AI processing is distinct from permission to publish a design.
 
-Long image jobs should not depend on an open browser or a single web request. Trigger.dev is the proposed durable execution layer; keep domain job state in the database so the app remains portable. [Task documentation](https://trigger.dev/docs/introduction).
+## 6. Data model and durable save behavior
 
-Generate thumbnail, preview and multiresolution derivatives from the master. Pannellum supports multiresolution panoramas, allowing the viewer to load detail progressively rather than downloading a 20 MB master at every stop. [Pannellum example](https://pannellum.org/documentation/examples/multiresolution/).
-
-## Data contracts and invariants
-
-| Entity | Essential fields and constraints |
+| Entity | Required relationship or invariant |
 | --- | --- |
-| Organization, membership | Tenant ID, user ID, role, client scope; enforce on server and database |
-| Client and venue | Organization ownership; billing customer mapping belongs to client account |
-| Space | Venue ID, title, original version, published release, revision |
-| Viewpoint | Stable ID, space ID, capture position label, initial camera, optional surveyed pose |
-| Connection | From/to viewpoint IDs, source yaw/pitch, arrival yaw/pitch/FOV, marker style |
-| Version | Space ID, parent version, kind, draft/review/approved state, display label |
-| Version panorama | Version ID + viewpoint ID unique; asset revision, alignment status, QA result |
-| Graph revision | Snapshot of connections; version pins a revision, with explicit overrides when necessary |
-| Asset | Tenant, immutable object key, hash, dimensions, bytes, purpose, parent assets, retention |
-| Room object | Stable semantic ID, category, user label, confidence and verification |
-| Object observation | Object ID, viewpoint, source asset revision, mask, bounding box, visibility and evidence |
-| Edit operation | Target object IDs, scope, prompt, design reference, selected source revisions |
-| AI job and attempts | State, model/provider, request ID, budget reservation, cost, timings and errors |
-| Published release | Immutable graph + version/asset manifest; explicit approved visibility |
-| Subscription and usage | Stripe IDs, entitlement state, plan limits, AI ledger, bandwidth and storage use |
-| Audit event | Actor, action, target, revision and time; exclude secrets and image payloads |
+| Tenant / membership / invitation | Tenant-scoped role, active status, unique membership, invitation expiry |
+| Venue / space | Tenant ownership, metadata, revision counter, original version, published-release pointer |
+| Viewpoint / capture revision | Stable capture-position identity; immutable photo revisions, orientation and optional surveyed pose |
+| Asset | Tenant, immutable object key/hash, bytes/dimensions, purpose, parentage, color profile, status, retention |
+| Graph revision / connection | Space-scoped endpoints, yaw/pitch, arrival heading/FOV, style, label, unique edge ID |
+| Variation / view mapping | Kind original/AI, parent revision, one asset per intended viewpoint, pinned graph revision |
+| Object / observation | Stable room identity; per-capture mask, source hash, visibility and match confidence |
+| Edit / candidate / QA | Prompt, reference assets, selection scope, model settings, source hashes, per-view results |
+| Job / attempt / budget entry | Durable state, idempotency key, lease, provider ID, reservations and actual costs |
+| Approval / release | Exact candidate and graph hashes, reviewer, immutable manifest, visibility, publication history |
+| Billing / entitlement | Stripe IDs, paid-through state, plan limits, one-time signup designs and purchased extras |
+| Audit / export / deletion | Actor and scope, job status, access expiry, retention and evidence |
 
-Coordinates use degrees with yaw in [-180,180) and pitch in [-90,90]. Pannellum-specific types remain inside the adapter. Source-image masks use normalized coordinates plus the exact asset hash; perspective masks also retain projection parameters. A mask from one revision must never silently apply to another.
+Engine-independent application coordinates are yaw [-180,180), pitch [-90,90], degrees; Pannellum objects stay in the viewer adapter. A connection targets a viewpoint, not a photo URL. Return links are separate and store arrival orientation. Original and AI variants normally share a reviewed graph; overrides are explicit and release-pinned.
 
-A connection points to a viewpoint, not a filename. Switching design version preserves viewpoint and camera. The two directions are independent links with independent arrival headings.
+Autosave drafts to the server with expected revision and transactional writes. Show Saving, Saved at time, Failed with retry, or Conflict; an optimistic UI is not a successful save. Restore a safe local draft after network failure, but never overwrite a newer server edit silently. Reload/export after browser storage is cleared must recover the cloud version. Local drafts are tenant/user namespaced and cleared on sign-out; no private media offline cache at launch.
 
-Draft variants can inherit the same graph. Publishing pins the graph revision. Updates propagate only through an explicit apply-to-variants action; geometry-changing designs require hotspot review. If a new capture was taken at a different position, create a new viewpoint or require recalibration rather than reusing its predecessor's angles.
+Replace photo creates a revision; same-position replacement needs alignment review, different-position capture becomes a new viewpoint. Invalidate masks, matching, derived concepts and approvals tied to the old image. Do not inherit hotspot angles onto a differently oriented image without review. Clone-space remaps IDs/edges and creates independent draft history; clone-variation forks its parent and graph. Shared immutable objects remain retained while referenced by any version, release or backup policy.
 
-Replacing an image creates a new immutable revision and invalidates dependent masks, object matches and alignment checks. Cloning a space remaps all IDs and links while safely sharing immutable files until changed. Cloning a design version shares source assets but creates independent edit history.
+## 7. Upload, storage, image quality and backups
 
-## Permissions and publishing
+Use direct signed, resumable uploads to a private quarantine location. V1 accepts decoded JPEG/PNG/WebP only, initially capped at 50 MB and 80 megapixels per image; raise limits through measured worker capacity, not silently. Batch count is limited by plan/quota with a visible remaining allowance. Reserve quota before upload, bind upload IDs to tenant/user, verify actual size/type/dimensions/hash on completion, and make completion idempotent. Wrong ratios, partial panoramas, malformed files and duplicate uploads get clear handling. Never stretch an ordinary photo into a 360 image. Preserve supported partial-panorama metadata or reject it explicitly in v1. Expire abandoned upload sessions and orphaned quarantine objects. [Supabase resumable uploads](https://supabase.com/docs/guides/storage/uploads/resumable-uploads).
 
-- OpenView administrator: client/organization management, billing configuration and publishing policies.
-- OpenView operator: photos, hotspots, object matching, AI jobs, design templates and release approval.
-- Client editor: upload/replace images, edit hotspot links and request publication within their assigned client. No AI job execution, model credentials or AI credits API.
-- Client approver/viewer: review designs and view allowed tours.
-- Public visitor: approved published tour only.
+Keep original bytes private. Strip sensitive EXIF/GPS from public derivatives while retaining capture provenance privately as needed. Normalize derivatives to sRGB; review color shift against the originals. Keep full-resolution lossless accepted composites and native AI results; label effective generated resolution. No repeated lossy generational edits and no claim that upscaling restores 12K detail.
 
-Disabling an AI button is insufficient: reject client roles at the generation API and worker authorization boundary. Tenant checks apply to asset access, signed-upload completion, job IDs, exports and publication.
+| Asset tier | Purpose and initial policy |
+| --- | --- |
+| Original capture | Unmodified master and checksum; never the default browser download |
+| Cleaned source | Separate Photoshop/stitch/nadir correction revision with provenance |
+| Thumbnail / analysis | Small UI preview; 2560 x 1280 overview only where sufficient |
+| Editor detail | High-resolution perspective crops from the master, not just the overview |
+| Review panorama | Approximately 4096 x 2048, content-dependent quality and byte budget |
+| Delivery tiles | Versioned multiresolution cubemap pyramid, 512-pixel tiles initially; bounded cache/concurrency |
+| AI master / masks | Native output plus source-resolution composite when applicable; edits retain source hash |
 
-Clients can edit ordinary tour drafts; overwriting an AI design creates a draft requiring operator review. Public and private modes are explicit. Unlisted links are not private access control. Invite-only tours require authentication; revocable share tokens require expiry and server validation. Only approved derivatives are shared; masters remain private.
+Prior Room 101 measurements: 4096 x 2048 JPEG quality 93 was 1.83/1.56 MB; quality 88 was 1.36/1.16 MB; 7680 x 3840 quality 90 was 4.11/3.48 MB. These are examples, not fixed requirements for every photo. Select delivery quality by native-resolution visual comparison and real-phone testing. Serve low-resolution first, load only visible detail and conservatively prefetch neighboring scenes; evict old GPU textures. Validate seam, pole and alignment after tiling.
 
-Publishing validates every viewpoint asset and connection, then atomically changes a release pointer. Rollback selects the previous release. Incomplete AI results never become a mixed original/edited published tour without explicit review and labeling.
+Private buckets store originals, drafts and delivery assets. A release gateway resolves authorized assets: public/unlisted release manifests expose only approved derivatives; private releases require current authorization. Protect private media with short-lived scoped URLs or a same-origin gateway, isolated caches and a bounded revocation window. Suggested private URL lifetime 5 minutes; test revocation no later than expiry. Never put private masters behind permanent public links. Publicly downloaded copies cannot be recalled; communicate that before publishing. Suspension/unpublish must purge relevant caches and deny fresh authorization, not merely hide a card.
 
-## Selection and consistent editing
+Supabase database backups do not contain stored image objects. Maintain an encrypted independent media backup plus metadata snapshots and hash manifests; test restoring both. Proposed operational targets: RPO 24 hours, RTO one business day, not a contractual SLA. [Supabase backup scope](https://supabase.com/docs/guides/platform/backups).
 
-The editor should display a red translucent selection attached to the photographed object as the camera moves. The selection is a mask on the sphere, not a fixed rectangle on the screen.
+Proposed retention, subject to final terms: approved masters while subscribed; rejected/intermediate jobs 30 days unless needed for a dispute; on termination, 30-day export window and archive up to 90 days before notified deletion. Database and object deletion jobs must honor active references/legal holds and document backup expiry; do not promise instant erasure from immutable backups. Alerts cover backup failure and quota exhaustion.
 
-1. Project overlapping perspective crops from the panorama with recorded yaw, pitch and field of view. Keep a coarse full-panorama overview for room context.
-2. Detect candidate objects, then obtain masks with a segmentation model or manual polygon/brush. A general vision model's bounding box is not a production mask.
-3. Propose cross-view matches using appearance, neighboring objects, visibility and optional geometric evidence. Present doubtful matches for confirmation. Identical chairs, occlusion and changed camera position require uncertainty handling.
-4. Store one room-object identity with separate masks in each photograph. The same pixel coordinates cannot be reused between positions.
-5. Translate the requested change into a shared edit specification: material, color, shape constraints and approved reference assets.
-6. Generate one reference design, then edit corresponding crops from all viewpoints using that reference. Back-project accepted pixels into original-resolution panoramas.
-7. Composite only inside reviewed masks and feathered boundaries. Explicitly include affected shadows, reflections and newly exposed background when appropriate.
-8. Check continuity, geometry, unchanged regions, seams and cross-view appearance. Review the whole connected tour before saving a new version.
+## 8. Editing UI and client workflow
 
-SAM 2 is a candidate for point/box-driven masks; its video tracking should not be assumed to establish identity between two arbitrary room photographs. [SAM 2 repository](https://github.com/facebookresearch/sam2).
+One Studio replaces the fragmented demos. Navigation: Clients (operators only), Spaces, Tours, Review, Jobs/Costs (operators), Account/Billing. Space header always shows client, capture/version, draft versus live status and save state. Main workspace: large panorama, viewpoint strip, collapsible inspector, undo/redo and explicit preview/publish actions. Keep the supplied white ring CSS, generous touch targets and keyboard access.
 
-Model masks are guidance, not an exact preservation guarantee. OpenAI explicitly notes that edits may not follow their precise shape. Preserve untouched original pixels in our own compositor rather than trusting a model to redraw the full scene unchanged. [Image editing documentation](https://developers.openai.com/api/docs/guides/image-generation).
+Photo flow: drag/drop or phone file picker, multi-file queue, resumable progress, errors per file, scene names/order/orientation and replace versus add choices. Uploading cannot change a published tour. Hotspot flow: select destination, tap/place/drag marker, adjust source and arrival heading, style/label, preview transition, save draft. Validate deleted endpoints and offer deliberate two-way links. Variations show graph compatibility warnings when geometry changes.
 
-Use task-specific methods:
-- Upholstery recoloring: preserve luminance, texture, seams and silhouette where possible; generation only when needed.
-- Flat artwork: generate/select the artwork once, anchor its wall corners in each view and project the same asset onto each wall plane. This should be more repeatable than independently asking for similar landscapes.
-- Furniture replacement: shared object reference plus masks, occlusion handling and multi-view review.
-- Full wedding/event staging: separate advanced scope. Two captures may not constrain hidden surfaces or new layouts; additional overlapping capture positions or a geometric reconstruction may be necessary.
+Operator AI flow: choose current original or explicit parent version; brush/select object; protect areas; inspect matching selections in each angle; enter prompt and exclusions in a text box; optionally choose a shared design reference. Show model, resolution, views, expected cost range and spending ceiling before Generate. Provide quick actions for recolor, remove, replace and stage without hiding the actual prompt. Confirming a model's guessed object identity remains a human step.
 
-An immediate highlight and responsive controls are feasible. AI completion is asynchronous; show queued, analyzing, generating, checking, review-ready and failed states. Do not market a latency guarantee until measured. Do not chain repeated lossy full-panorama regenerations; retain originals, accepted layers and edit provenance.
+During work show Queued, Preparing, Generating view 1 of N, Checking, Ready for review or Failed. Save jobs independently of browser sessions; leaving the page is safe. Do not claim realtime generation: interaction and selection are immediate, generation is asynchronous. Allow cancel of queued work and explain that already dispatched calls may still be billed. Errors offer safe retry of a failed step and never appear as success.
 
-## AI experiments
+Review layout: synchronized original/candidate camera angles, per-view and whole-tour checks, model tabs/cards, before/after slider, visible AI concept label, cost and known issues. Preserve alternatives without overwriting the accepted parent. The operator marks technical QA complete, sends the client a scoped review link, and receives approve/request changes. The client sees design outcomes, not provider credentials or internal margin data. Plain-text comments are anchored to viewpoint and camera direction.
 
-The first paid experiment is capped at $10 total, authorized October 16. Its first stage compares GPT-5.4, Gemini 4 Argon and Claude Sonnet 4.6 on the exact same two original Room 101 preview images and structured object-matching prompt. Measure detected objects, normalized boxes, bag/chair separation, whiteboard/art separation, cross-view identity errors, uncertainty, latency and reported cost. No model is declared best from a convincing prose answer.
+Mobile Studio supports uploads, replacing photos, hotspot placement/adjustment, review and approvals with bottom sheets and 44px minimum controls. Start detailed AI masking on desktop; support phone operation later only after usability testing. Mobile viewer uses almost the whole screen, touch/pinch, position strip, original/design toggle and reachable fullscreen exit. Canvas dragging must not steal form interactions.
 
-The image-editing shortlist is a separate comparison:
+## 9. AI architecture, multi-model comparison and costs
 
-| Candidate | OpenRouter identifier | Reason to test |
-| --- | --- | --- |
-| OpenAI GPT Image 2.5 Sunburst | openai/gpt-image-2.5-sunburst | Precision-oriented editing |
-| Google Nano Banana 2.1 | google/gemini-nano-banana-2.1 | Multi-reference image editing |
-| Black Forest Labs FLUX.2 Pro | black-forest-labs/flux.2-pro | Independent multi-reference editing baseline |
+Keep adapters for detection, segmentation, image editing and optional registration. Gemini analysis produces proposals; it is not a verified object registry. SAM-style segmentation may assist masks later. Repeated identical chairs and occluded objects need ambiguity labels. Shared object identity does not imply shared pixel coordinates across cameras.
 
-[Sunburst](https://openrouter.ai/openai/gpt-image-2.5-sunburst), [Nano Banana](https://openrouter.ai/google/gemini-nano-banana-2.1), [FLUX](https://openrouter.ai/black-forest-labs/flux.2-pro).
+Use the existing Nano Banana Pro route as a baseline, not a quality-certified production winner. Compare three editing options initially: Google Nano Banana Pro; an available newer Nano Banana route; an OpenAI image-editing route. An independent FLUX alternative can follow if the newer Google route is unavailable. Do not claim a model is supported until its actual endpoint, limits, data policy and a bounded test pass. Claude/text analysis is not an image-generation substitute.
 
-These are candidates, not verified winners. Claude's tested endpoint returns text analysis, not an edited bitmap. ChatGPT app results do not establish which API model or hidden workflow generated the earlier experiment.
+Model registry records provider/endpoint ID, input/output modes, masks versus prompt guidance, references, aspect/resolution constraints, pricing units, capability-check time, timeout behavior and permitted data processors. Detect deprecated/unavailable models and mark them unavailable; no silent provider/model fallback. OpenRouter exposes model and endpoint capabilities; its public popularity ranking is not a quality benchmark. [Model catalog](https://openrouter.ai/docs/api/api-reference/images/list-image-models), [image-model collection](https://openrouter.ai/collections/image-models/).
 
-Before each integration, query the model/endpoint catalog for input images, output images, reference limits, supported masks, resolutions and aspect ratios. OpenRouter exposes different image and chat routes; do not assume identical parameter support. No silent model substitution or paid retries. [OpenRouter image routing guidance](https://openrouter.ai/blog/tutorials/image-generation-models/).
+A comparison uses identical source revisions, prompt intent, reference design, masks and evaluation views; record native size and quality settings. Group candidates under one experiment and charge each attempted model separately. Evaluate rug removal, protected-chair table recolor, wall art, object replacement and furniture placement near a camera on both pilot spaces. Expand to additional consented rooms before general claims. Score poles/seams, structure, object boundaries, cross-view identity, human correction time, latency and cost per accepted complete variation. A beautiful front view cannot compensate for invalid geometry.
 
-Benchmark edits with the same source assets, constraints and reference design: chairs white, same replacement art, then one bounded decor change. Compare full-panorama editing against perspective-crop compositing. Report cost per accepted two-view variation, including failed attempts and operator time. Evaluate at native output resolution; resampling for display is not evidence of restored detail.
+Use database jobs and transactional reservations, replacing the JSON pilot budget. State machine: draft -> validated -> reserved -> queued -> running -> checking -> review-ready; failure/cancel/reconcile-required are explicit states. Each view/attempt has its own record. Snapshot source revisions at dispatch. Persist output before marking completion; QA/save actions are idempotent. Concurrent workers use leases and fencing so an old worker cannot overwrite a newer result. Recheck operator authorization before dispatch. Removing permissions stops queued work and blocks publication.
 
-Use human-marked object observations as ground truth before claiming detection accuracy. Score missed objects, wrong identity links, mask IoU, boundary errors and protected-object changes; two photographs are a pilot, not a general reliability benchmark.
+Budget layers: provider key cap, global daily/monthly cap, tenant project allocation, per-experiment and per-job ceilings, concurrency limits and an emergency stop. Reserve worst-case authorized cost for all selected models/views before dispatch. Reconcile provider usage on completion. Unknown timeout charges remain reserved; do not automatically resend a potentially billed image request. Automatic retries are allowed only for safe non-paid steps or verified provider-idempotent calls. Alert at proposed 50/80/100 percent thresholds; reaching a cap pauses new AI, not clients' existing tours.
 
-## Subscription and Stripe contract
+Ledger stores estimated/reserved/actual USD, pricing snapshot, provider request ID, model/version, actor, tenant, view, attempt, duration and outcome. Track credit purchase fees, taxes, image-processing costs and labor separately. Cost per accepted variation includes rejected attempts and corrections. Dashboard shows pending liabilities, remaining budget, view/model totals and margins; export CSV. Client design allowance is a service entitlement, not the provider token balance.
 
-The current commercial proposal is maintained in [BUSINESS_PRICING_AND_UPDATES.md](BUSINESS_PRICING_AND_UPDATES.md). It supersedes the earlier $150 capture plus $59/month draft. Do not create live Stripe prices from the earlier proposal.
+Local pilot evidence: USquare staging cost $0.491124 and rug removal $0.486272 for two views each. Confirmed total pilot spend is $3.348767 with $2.50 previously reserved for unresolved calls. These examples do not price all jobs or prove production quality. Reconcile held charges before funding broader experiments. OpenRouter's response usage cost is the charge record to reconcile, rather than comparing unlike token/image price units. [OpenRouter cost guidance](https://openrouter.ai/blog/insights/image-generation-models-compared/).
 
-Proposed bundles cover one initial photography appointment, editing/stitching, original tour, three operator-created signup variations, hosting, client photo/hotspot controls and bounded ongoing maintenance. Size and viewpoint caps both apply. Additional shoots, complex staging and extra variations are quoted. Annual-prepaid introductory pricing is nine times the monthly rate; renewal is twelve times the monthly rate. Monthly billing has a proposed 12-month service commitment to recover initial capture cost; legal review and clear acceptance are release gates.
+## 10. Approval, release and sharing
 
-Stripe records: Customer belongs to the billing client; Products describe the service tier; immutable monthly/yearly Prices are versioned; an annual-only, first-invoice 25% discount implements the introductory offer. Twelve months of service start immediately: this is not a three-month trial. Create an onboarding-entitlement row with a unique client/space/contract key for the three designs. Renewals and resubscriptions must not recreate the allowance. Track purchased extra design credits separately from subscription access.
+A candidate starts private. Proposed sequence: operator technical QA -> client review -> client approval of the exact revision -> operator publish -> immutable release. A client can request publication of ordinary photo/hotspot changes too; at launch the operator activates all releases. Approval is not publication, and saved is not live. Record rejection reasons and allow a new revision.
 
-Use hosted Checkout and Customer Portal; no card, SSN or EIN storage in OpenView. Webhook signatures use raw bodies. Deduplicate event IDs, reconcile current Stripe subscription state to handle out-of-order events, and update entitlements transactionally. Checkout redirects do not grant access. Handle paid/failed invoices, subscription changes, cancellation, refunds, disputes and delayed payment methods. A 12-month commitment is a contractual policy, not something a monthly Stripe price enforces automatically. The portal must not misrepresent cancellation rights; an early termination policy must be approved before launch.
+Before publish, transactionally check tenant/role, exact approved asset and graph revision, complete viewpoint mapping, processing/QA states, billing entitlement and approved visibility. If anything changed after approval, require review again. Build a complete immutable manifest first; only then atomically replace the live pointer using the expected previous release. Repeated clicks return the same result. Partial AI outputs never leak into a live version. Keep old release pinned for existing loads; refresh adopts the new release coherently. Rollback restores the previous manifest and records actor/reason.
 
-Proposed expiry behavior: seven-day payment grace, then suspend public delivery; keep owner export access for 30 days and archive for 90 days before notified deletion. Annual cancellation prevents renewal while preserving paid-through access. No surprise early-cancellation charge. Test these policies with sandbox clocks, duplicate events, out-of-order events and tenant isolation before using live keys.
+Visibility choices: public, unlisted (anyone with the link), or authenticated invite-only. Password/share-token modes can follow after secure design; an unguessable link is not equivalent to private tenant membership. Public views expose no source prompts, internal jobs or other spaces. AI concepts are labeled during navigation and embeds, with original comparison available. Share QR codes and stable per-tour URLs; revoke or change visibility without changing the tour ID. Log publication and access changes, not sensitive visitor browsing detail.
 
-Sources: [Stripe subscription events](https://docs.stripe.com/billing/subscriptions/webhooks), [discounts](https://docs.stripe.com/billing/subscriptions/coupons), [Customer Portal](https://docs.stripe.com/customer-management).
+## 11. Phones, performance and accessibility
 
-## Delivery sequence and acceptance
+Ship a responsive HTTPS web app first, with optional installable PWA shell later; no app-store account required for launch. Do not cache private photos or session pages for offline use at first. A PWA does not guarantee fullscreen/orientation support. Attempt native fullscreen/landscape only on a user action; always provide CSS immersive mode, manual-rotation guidance and an exit. Test iPhone Safari and Android Chrome separately. [Orientation API limitations](https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock).
 
-1. Room 101 demo: two photographed viewpoints; original and saved AI versions; shared adjustable floor/wall hotspots; variation duplication; original-versus-concept comparison; honest labels. Photographer confirms both connection positions and arrival orientations before client presentation.
-2. Cloud foundation: server deployment, tenant model, accounts, private storage, immutable assets, exports and draft/published release separation. Migrate the existing local walkthrough with checksum verification and keep the local backup.
-3. Client authoring: upload/replace scenes and edit links with role enforcement, conflict handling, resumable uploads and clear saving errors. Source replacements trigger review of derived designs.
-4. Operator AI: object proposals and editable masks; manual cross-view matching first; costed queued edits; immutable results; accept/reject and retry; three included onboarding designs ledger.
-5. Billing and publication: Stripe sandbox, entitlement enforcement, scoped share links, embedding and rollout behind feature flags.
-6. Pilot launch: restore backups, verify tenant isolation, measure mobile memory/load time and AI costs, rehearse incident handling, test on a physical phone, then onboard a small paid cohort.
+Physical-device matrix: one recent and one older/midrange iPhone/Android class where available, portrait/landscape, orientation lock on/off, browser/fullscreen, embedded/top-level, cellular and Wi-Fi. Exercise touch rotation, pinch, safe-area/notch, keyboard when typing, interrupted upload, background/resume, login expiry, weak network and 20 consecutive scene transitions. No blank/black viewport, collapsed height, stretch, trapped fullscreen or GPU crash may remain. The prior simulator fullscreen scaling issue is still open until this evidence exists.
 
-Release gates: no cross-client reads/writes; no client access to AI endpoints; no secrets in browser bundles; no private master files in Git or public builds; verified object storage access; version/graph integrity; no false saved state; no silent lost edits; bounded jobs and retry costs; complete publication manifest; visible AI concept labels; payment lifecycle tests; backup restore test; error monitoring and rollback runbook.
+Proposed measured targets: usable initial scene within 3 seconds at p75 on a defined 10 Mbps/100ms test network; immediate feedback to controls; previews/visible tiles approximately 3 MB or less before first interaction where quality permits. Record device, bandwidth, cache state and sample count. These are engineering targets, not advertised promises. Use texture budget/cache eviction and WebGL context-loss recovery; show a fallback poster and retry if rendering fails.
 
-## Open decisions
+Keyboard and screen-reader controls need descriptive labels and visible focus; the 360 canvas has an accessible scene list and connection alternatives. Offer reduced motion, large tap targets and non-color-only selection status. No auto-rotation of content by default. Include focus return after dialogs/fullscreen and reliable touch hit testing.
 
-- Confirm hotspot placement and arrival headings with the photographer.
-- Set capture travel limits, original-photo rights, AI processing consent and actual storage/transfer quotas before launch.
-- Select final model/provider and compositor only after the Room 101 benchmark and more varied rooms.
-- Validate the bundled tier prices and variation-production effort with pilot clients.
-- Provision cloud projects, production domains and Stripe products in a later implementation step. Nothing here indicates a live paid service has been deployed.
+## 12. Billing, operations and go-live
 
-## Image quality and compression pipeline — October 16 revision
+Use Stripe Checkout, Billing and Customer Portal for OpenView selling its own service; no marketplace/Connect layer. A subscription belongs to the tenant's billing account. Webhooks verify signatures, deduplicate IDs and reconcile current state to tolerate delayed/out-of-order events. Only verified billing state grants entitlements; success-page redirects do not. Maintain an audited override for contracted pilots. Sandbox covers paid/failed renewal, cancellation, expiry, refunds, annual promotion, webhook replay and recovery. [Stripe subscription events](https://docs.stripe.com/billing/subscriptions/webhooks).
 
-A file-size target is not a quality specification. Preserve the original 11904 × 5952 JPEGs and their SHA-256 checksums. The Room 101 originals are about 23.0 MB and 20.3 MB; budget 25 MB per capture for planning. Never overwrite them, repeatedly recompress them or use an AI preview as the next photographic source. Store native Insta360 capture/project files separately when available; stitched JPEGs cannot recover raw sensor detail.
+One-time signup-design grants use a unique contract/space entitlement key; renewal or resubscription cannot mint three more automatically. Debit a design when an agreed design is accepted, not for every failed technical attempt. Revision allowance and paid extra work follow the approved quote. Keep payment state separate from generation costs and publication approval.
 
-| Asset | Initial policy | Purpose |
-| --- | --- | --- |
-| Capture master | Original bytes, immutable, private | Re-editing, provenance, recovery |
-| Color-normalized working image | Decode once to sRGB; retain original profile metadata separately | Consistent processing |
-| Detection preview | 2560 × 1280, approximately 1–2 MB; quality adapts to content | Low-cost object proposals |
-| Editing target | 1024–2048 perspective crop extracted directly from master | Spend model pixels on the object |
-| Edited master | Full-resolution lossless composite plus source, mask and crop transform | Unchanged decoded pixels remain exact outside approved mask |
-| Viewer fallback | 4096 × 2048 JPEG, initial quality 90–93, 4:4:4 | Compatible prototype viewer |
-| Production delivery | Cube-face pyramid, 512 px tiles; JPEG/WebP after device tests | Load only detail currently visible |
-| Thumbnail | 512 × 256, initial quality 75–85 | Lists and preview cards |
+Proposed policy remains seven-day failed-payment grace, then suspend public delivery; preserve paid-through access for scheduled annual cancellation. Notify the owner and retain export/archive according to final terms. No unapproved automatic early-cancellation charge. Pricing, commitment, renewal and retention need owner approval before live products or website copy change. SSNs, EINs and card numbers go directly to Stripe, never into OpenView or Git.
 
-The current 2560 preview spans only about 640 horizontal pixels in a 90-degree view; a 11904 master supplies about 2976. This explains why shrinking every room to 2 MB can look soft when looking around or zooming. Use progressive detail, not one small universal panorama. Do not describe an upscaled AI patch as restored photographic detail.
+Operational baseline: private repository, reviewed pull requests, protected release branch, CI build/typecheck/lint/tests, tenant-policy tests, secret scanning and dependency review. Separate staging/production keys, databases, storage and webhook destinations; migration dry runs and backward-compatible rollout. Keep provider calls mocked in ordinary CI; explicit spend-limited benchmark runs are separate. No private property photos in Git or test artifacts.
 
-For production, benchmark JPEG qualities 85/90/93 and WebP 82/88 on Room 101 plus foliage, textured fabric, fine lettering and low-light rooms. Compare perspective renders at the same field of view and display size. Inspect wall gradients, chair stitching, seams, ceiling/nadir and specular highlights. SSIM/PSNR are regression signals, not substitutes for visual review. Record encoded bytes, initial payload, time-to-first-useful-view and peak GPU memory on a midrange phone. Initial targets: useful preview within 2 seconds on a tested 10 Mbps connection; first view under 2 MB; further tiles on demand. These are release targets, not measured guarantees.
+Monitor job failures and queue age, actual/reserved AI spend, authentication abuse, storage/egress, tour errors, save failures, billing lag, expired certificates and backup integrity. Assign support/on-call owner and incident runbook: pause paid work, revoke exposed credentials, scope affected tenants, restore/revert, notify appropriately. Rehearse restore and rollback before the first paid client. Feature flags must support disabling AI while continuing approved tour hosting.
 
-Processing contract: validate decoded MIME/pixel dimensions, reject HTML/SVG, limit decompression size, honor EXIF orientation, apply explicit color management, create derived keys by source hash + transform version. Never crop or stretch the 2:1 master. Retain only one canonical decoded/color workflow to avoid seams between patches. Viewer thumbnails and delivery tiles may be lossy; preservation guarantees apply to the lossless master composite, not to recompressed JPEG pixels.
+Supabase-first storage is recommended. Current vendor anchors checked October 18: Supabase Pro from $25/month, additional project compute from $10/month; Vercel Pro $20/month; Trigger Hobby $10/month with usage-based compute; optional Cloudinary Plus $99/month on monthly billing. Supabase includes 100 GB storage and 250 GB each cached/uncached egress allowances; published overages are $0.0213/GB storage, $0.03/GB cached and $0.09/GB uncached egress. Confirm exact account billing before procurement. [Supabase](https://supabase.com/pricing), [Vercel](https://vercel.com/pricing), [Trigger](https://trigger.dev/pricing), [Cloudinary](https://cloudinary.com/pricing).
 
-Editing contract: Gemini proposes identities and regions in both images. A photographer verifies matches; repeated furniture and wall art can be misidentified with high confidence. Extract perspective crops using a recorded spherical camera transform, refine separate masks per view, and lock a common material/design brief. Generate the first crop, use it as a reference for the second, inverse-project only approved pixels, and inspect both. A fixed frame/art insertion should eventually use one shared artwork asset with per-view homography; pure color changes should favor a deterministic material recolor when that produces better consistency. Generative edits remain useful for texture and replacement. Neither two independent prompts nor two input photos guarantee physical consistency.
+Budget approximately $100–150/month for an early production setup including a small separate staging database, email, monitoring, independent backups and contingency; this is our allowance, not a fixed vendor quote. Add AI, traffic/compute overages, existing marketing hosting, domain renewal at the actual registrar rate, taxes, payment fees, capture/edit labor and development cost. Initial base vendors plus a second small database total approximately $65/month before the allowance. Cloudinary would add cost and would not replace Supabase Auth/database.
 
-The current prototype uses editable polygon masks with hard boundaries. Production needs segmentation-assisted masks, brush add/subtract, holes for occluders, inward feathering, shadow/reflection scopes and edge cleanup. Masks and observations belong to an asset revision: replacing a photograph invalidates them. Wider replacements require explicitly expanded approved regions. Full event staging may require many linked selections, depth/occlusion reasoning and additional captures; do not extrapolate one-chair success into guaranteed whole-venue consistency.
+Capacity planning uses measured masters/tiles and visits: storage = original + accepted masters + derivatives + masks + retained drafts, multiplied by viewpoints and variations; backup is additional. Egress = visits times actual delivered bytes, including traversal and re-downloads. Example only: 100 GB extra storage is about $2.13/month; 100 GB extra cached egress about $3, uncached about $9. Do not confuse total tile-pyramid bytes with bytes every visitor downloads.
 
-## Local AI editor implementation boundary
-
-scripts/room101-ai is a loopback-only operator experiment at port 3013. It has live Gemini detection, paired perspective crops from the full-resolution originals, adjustable red polygons, two sequential OpenAI image edits with a shared reference (Gemini image editing returned HTTP 429 in the pilot), full-resolution compositing, draft review and explicit save. Files and job records live in ignored private-fixtures. The original static upload/connection app remains separate. Local Studio is not a deployed multi-tenant backend.
-
-The server keeps API credentials private, validates Host and Origin, rejects cross-site requests, requires an ephemeral action token, serializes paid jobs, persists budget reservations before calls, retains uncertain charges against available allowance after a timeout or provider error, and does not automatically retry paid requests. Prior pilot spend is included in the $10 ledger. Conservative per-call reservations reduce overrun risk; a provider-side restricted-key spending limit is still required for a strict financial cap in production. Persist cost and request IDs. Never reset a ledger as a way to retry a failed job.
-
-Selections are temporary and must be reselected after server restart. Running jobs become visibly failed on restart; paid calls are not silently rerun. Draft and saved images persist. Both images must finish before a variation can be saved. Atomic manifests prevent a partially completed pair from appearing as saved. Local file saving is not cloud backup. Production must replace the process mutex and filesystem ledger with database locks, durable workers and transactional entitlements.
-
-## Supabase, Cloudinary and deployment costs
-
-Recommended initial platform: Supabase for user authentication, client records, permissions and private image storage. Cloudinary is a media service, not a replacement for user/account data. Adding it would still require Supabase or another auth/database service. Start with one media backend; add Cloudinary only when its transformations or operational savings justify the cost.
-
-Checked October 16, 2026, USD before tax. Supabase Pro starts at $25/month, includes one Micro compute allocation through credits, 100 GB media storage, 8 GB database and 100,000 monthly active users. Additional projects/compute increase cost. Storage above quota is $0.0213/GB/month; cached and uncached delivery have independent 250 GB quotas and rates of $0.03 and $0.09/GB. Database backups do not substitute for separate object-file backups. [Plan](https://supabase.com/pricing), [storage](https://supabase.com/docs/guides/storage/pricing), [egress](https://supabase.com/docs/guides/platform/manage-your-usage/egress).
-
-Cloudinary Free offers 25 credits; Plus is $99 monthly or $89/month with annual billing for 225 credits; Advanced is $249 or $224/month annually for 600 credits. A credit covers 1 GB storage OR 1 GB image bandwidth OR 1,000 transformations, sharing the same allowance. These are not separate full quotas. Verify image dimension, file-size and transformation limits against 70.9 MP masters before adopting it. [Cloudinary plans](https://cloudinary.com/pricing).
-
-Budget Vercel Pro $20/month for one developer seat plus usage beyond included credit; Trigger.dev Hobby $10/month including $10 execution credit (Free is suitable for experiments, with $5 credit and shorter logs). Worker compute remains usage-based; AI provider charges are additional. [Vercel](https://vercel.com/pricing), [Trigger.dev](https://trigger.dev/pricing).
-
-Planning baseline: $55/month for Vercel + Supabase + Trigger, then $15–50 allowance for transactional email, monitoring, independent backups and domain renewal amortization: about $70–105/month before AI, payment processing, labor, taxes and overages. This allowance is our budget, not quoted vendor fees. Cloudinary Plus would add $99/month rather than replace all $25 of Supabase. Existing website charges must be added if hosted separately.
-
-Example capacity model (assumptions, to measure): 100 clients × 10 viewpoints × [25 MB original + 3 × 80 MB lossless concept masters + 4 × 15 MB delivery pyramids + 2 MB previews/masks] ≈327 GB, before backups and intermediates. Supabase storage overage ≈227 × $0.0213 = $4.84/month. 100 clients × 1,000 visits × 20 MB average delivery = 2,000 GB/month; if all cached, excess delivery ≈1,750 × $0.03 = $52.50. If all uncached, ≈$157.50. Real cache mix, maps and metadata alter this. Traffic and labor can dominate storage cost. Keep temporary AI intermediates 30 days after approval, retain approved masters while subscribed, and delete only under the published retention policy.
-
-Backups: encrypted independent media copy, daily metadata backup, weekly manifest consistency check, quarterly restore drill into staging. Target RPO 24 hours / RTO one business day initially; do not sell an uptime SLA without operational evidence. Track errors, generation latency, spend per approved variation, egress per tour, upload failures and orphaned files. Restrict signed URL lifetime, avoid logging property data/prompts by default, and require operator MFA.
-
-## Domain and rollout detail
-
-Keep openviewhomes.com; no second domain purchase is needed for subdomains. app.openviewhomes.com hosts Studio and its same-origin APIs; tours.openviewhomes.com hosts published tours. Use DNS records pointing to the selected host, automatic HTTPS, exact auth callback allowlists, host-scoped secure cookies and strict CORS. Supabase's optional branded API domain is not required for these app URLs. Actual domain renewal remains whatever the current registrar charges; inspect that invoice instead of inventing a price.
-
-Deploy separate staging and production projects/secrets, apply reviewed migrations, test RLS for every tenant-owned table and bucket, use signed uploads and scanned content, and rate-limit AI and delivery. Production gates include billing lifecycle tests, object backup restoration, failed-job recovery, original-vs-AI labeling, authoring persistence, keyboard access, mobile GPU testing and owner-approved pricing. Client AI endpoints must reject client roles server-side even if a hidden button is manually invoked.
-
-## Floor plans and 3D roadmap
-
-Phase 1: upload a measured floor-plan image, place viewpoint pins and show a minimap; dimensions are supplied/verified, not inferred as survey-grade from two photos. Phase 2: custom vector floor plans built from measured dimensions or an appropriate scan workflow; store floor level and viewpoint pose. Phase 3: guided camera routes and video exports from panoramas. Phase 4: reconstructable 3D from dense calibrated imagery/depth or LiDAR, evaluate photogrammetry/Gaussian splats, then add real free-camera animation and a dollhouse-like overview. Two Room 101 panoramas alone do not provide a reliable metric building model. Treat staged geometry as a concept and keep capture truth separate.
-
-### Measured Room 101 compression results
-
-Sharp JPEG 4:4:4 encoding, October 16: Right/Left at 4096 × 2048 quality 93 were 1.83/1.56 MB; quality 88 was 1.36/1.16 MB. At 7680 × 3840 quality 90 they were 4.11/3.48 MB. These are decimal MB, measured file sizes, not universal guarantees. The AI studio now uses the 4096 quality-93 originals for fairer viewing against its 4096 edited derivatives. This retains more spatial detail than the earlier 2560 quality-100 experiment within a similar size budget. Final visual/mobile acceptance and tiled delivery are still required. Run scripts/room101-ai/prepare-previews.mjs to reproduce without modifying originals.
-
-## October 17 quality refinement: painted regions and blend boundaries
-
-The local pilot now accepts per-view paint/erase strokes over detector proposals, with an explicit reviewed region, inward feather, and two-view design reference. Paint region includes room for replacement geometry and contact shadows; foreground occluders must be erased/protected. Server masks are validated before spending. The red guide is a model reference, not an API-enforced segmentation contract. Full-resolution outside-region pixel preservation is independently checked. Incorrect aspect ratios fail without stretching.
-
-This reduces hard polygon cut artifacts but does not establish general photorealistic or geometrically consistent room editing. Production acceptance still requires paired angle QA for object identity, physical scale, perspective, contact shadows, reflections and boundary continuity; reject camera drift. Next quality work: align generated output to the source, detect changes near protected edges, improve segmentation for foreground occlusion, offer crop enlargement and reusable edits with no new generation, and benchmark against a native masked inpainting endpoint where available. Do not silently expand a user-approved edit region.
-
-Mobile foundation: taller responsive viewport, narrower portrait camera field, stacked mask views, pointer events and 44px controls. Physical phone, orientation, memory pressure, touch brush ergonomics and secure authenticated preview remain release gates. The local paid editor stays bound to loopback.
-
-## Local phone preview delivered — October 17
-
-A separate read-only server on port 3014 now serves saved viewer derivatives to paired devices on the same Wi-Fi. The paid operator server remains loopback-only. Eight-digit pairing, failed-attempt limiting, expiring HttpOnly session cookies, strict asset allowlists and no mutation APIs limit preview access. Current hotspot graph is copied by the operator when opening Phone preview. This HTTP local-network test does not replace production HTTPS authentication, tenant isolation or secure public publishing. Physical-device acceptance remains pending.
+Later roadmap: supplied measured floor-plan images and viewpoint pins; reviewed vector plans; richer information/media hotspots and guided routes; then genuine 3D/dollhouse/free-camera animations from appropriate dense calibrated imagery, depth or LiDAR. Two photographs and a generative model are not a verified metric model.
