@@ -179,3 +179,12 @@ October 18, 2026. Codex owns codex/vercel-preview-readiness; isolated clean revi
 - Applied the exact reviewed migrations only to the new empty staging database via verified TLS and provider CA; retained hashes/provenance locally. Anonymous REST reads of spaces/memberships return 401/42501. Direct application has not stamped Supabase CLI migration history; baseline/repair is required before later CLI deployment. Keep PR #1 draft and send R4/R5 follow-up to Claude through the owner; no automatic review approval or merge.
 
 - Completed post-test cleanup verification: zero Auth users/tenants/spaces/audit rows/storage objects, bucket still private. Added an owner-ready CLAUDE_REAL_SUPABASE_FOLLOWUP.md; no automatic external message. Reviewed implementation checkout remains clean at 00c893a. Preview screenshots/metadata and staging secrets remain ignored/local.
+
+
+## Phone test photo delivery
+
+October 18, 2026. Integration owner: Codex; branch codex/phone-photo-downloads.
+
+- Complete: authenticated download page on the separate Vercel preview with eight 4096 × 2048 phone JPEGs (original derivatives and latest saved edits for both rooms), plus two full-quality ZIPs. Photos and generated artifacts remain Git-ignored; source files unchanged.
+- Verified: JPEG dimensions, archive counts, all four original source hashes, authenticated ZIP download/hash, mobile-width page and anonymous access denial via Vercel redirect. No new generation or spend.
+- Pending: owner imports extracted JPEGs on the physical phone. This does not add cloud syncing, published tour sharing or client login. See VERCEL_STAGING_STATUS.md for exact deployment and checks.

@@ -28,7 +28,7 @@ Do not mistake Vercel's outer preview login for OpenView's own client login or t
 
 Project: openview-platform-preview, in the owner's existing Vercel team. Deployment ID dpl_DTWXGytzaD75rCRB19Epq5uEUJX3. Built from reviewed head **00c893ae593a4316140a39d04c5e79c924b51229**. Vercel marked this first deployment production inside the separate test project and assigned its stable vercel.app alias; it is not the public OpenView launch or an update to the existing marketing project.
 
-Only the built static output was uploaded: 37 files, 1,162,859 bytes. No property image files, raw originals, AI masters, prompts, ledger, SQL, source credentials, database passwords or local fixture catalogs were deployed. Local Vercel metadata/staging artifact live under ignored private-fixtures/vercel-preview; no Git integration is connected yet. Future app deployments should use reviewed source/CI after the server-runtime slice.
+The initial deployment uploaded only the built static output: 37 files, 1,162,859 bytes. No property image files, raw originals, AI masters, prompts, ledger, SQL, source credentials, database passwords or local fixture catalogs were deployed. Local Vercel metadata/staging artifact live under ignored private-fixtures/vercel-preview; no Git integration is connected yet. Future app deployments should use reviewed source/CI after the server-runtime slice.
 
 Protection was configured before deployment as ssoProtection.deploymentType=all and independently re-read afterward. An anonymous HTTP request redirects to Vercel authentication (302); authenticated browser access renders OpenView. Auth checks are not equivalent to a full penetration test. The output adds noindex/nofollow, nosniff and no-referrer headers.
 
@@ -52,3 +52,17 @@ Next owner participation: confirm the client/staff email identities when we buil
 The project is not end-to-end production ready yet. Today's hosted viewer is a concrete testable starting point; the remaining steps above describe implementation, not completed capabilities.
 
 The [Claude follow-up prompt](CLAUDE_REAL_SUPABASE_FOLLOWUP.md) is ready for the owner to pass on. Codex has not messaged Claude or approved/merged its PR. Post-test checks confirmed no synthetic users, tenant rows, spaces, audit rows or storage-object rows remain in staging.
+
+
+## Phone photo downloads — October 18, 2026
+
+The owner requested originals and latest edits for physical-phone upload testing. A separate download page is now deployed at https://openview-platform-preview.vercel.app/downloads/ under the same Vercel Authentication protection. This newer deployment deliberately includes the requested private photos; the initial deployment above did not. No property photos, archives, masters or screenshots were committed to Git.
+
+- Deployment: dpl_EHaWZhs5MJjEdA9VuugfnmagC8ES, stable preview alias unchanged. The existing marketing website and Supabase database were not changed.
+- Phone bundle: 8 JPEGs, each 4096 × 2048, 8,185,426 bytes as a ZIP. Includes both original phone derivatives and both latest AI views for Room 101 and USquare Apartment 329. Download, extract in Files/Downloads, then import JPEGs using Upload images → Browse. Original phone copies are compressed derivatives, clearly labeled separately from untouched originals.
+- Latest Room 101 source: eba442a2-322b-4172-b5bb-4337f1325599, blue walls / no brown cabinets. Latest USquare source: 71e6401f-1ab2-4bcd-9153-ebc3c6b35413, repaired bedroom / no rug. USquare Right = 08 bedroom; Left = 09 closet side.
+- Full-quality ZIPs: Room 101 59,030,178 bytes; USquare 28,100,677 bytes. Both include source-resolution original JPEGs and native 4800 × 2400 AI JPEG exports. No upscaling or additional AI generation.
+- Verification: all eight phone images decoded and were exactly 2:1; ZIP entry lists checked (8 phone / 5 Room 101 including README / 4 USquare); all four full-quality originals SHA-256 matched source captures. Authenticated browser downloaded the phone ZIP and its SHA-256 matched the staged ZIP. Page checked at 390 × 844. Anonymous requests to page, ZIP and individual JPEG each redirect to Vercel authentication (302); project protection re-read as all deployments.
+- Limitations: physical-phone import remains for owner testing. This is a protected fixture download page, not cloud tour storage, client share links or a new image-quality approval. The preview viewer source was not modified. No new application build, lint or unit test run was needed for this artifact-only export; deployment was built from existing prebuilt output.
+
+Downloads and the index live under ignored private-fixtures/vercel-preview/.vercel/output/static/downloads. Future app deployments must deliberately preserve or replace this owner-test page; it is not a committed application route.
