@@ -32,12 +32,26 @@ Updated October 18, 2026. The owner selected the platform brand, Supabase and St
 | D15 | Proceed with the LLC/business-setup planning approach, using Minnesota as a working assumption, then appropriate EIN/bank/bookkeeping/Stripe setup | Confirm actual jurisdiction, ownership/legal name and adviser/filing details. No LLC application, payment or tax election has been made. Sensitive information goes directly to official providers. |
 | D16 | Named client approvers, review-before-publication, public/unlisted/restricted sharing and per-client embed permissions | Real people, authorized sites and permissions for each customer; default private until a release is approved |
 
+## New field-cost clarifications — awaiting answers
+
+The owner reported actual field costs and growth plans after approving the earlier strategy. These new questions are separate from settled brand/provider decisions:
+
+| ID | Recorded facts | Clarification needed |
+| --- | --- | --- |
+| D17 | Sales cut is 20% for referred O'Ryan/Executive Suites subscriptions; USquare was self-sourced with no cut. | Does it continue on each renewal or only year one? Is the base subscription receipts only, excluding setup/travel/tax/refunds? Model assumes subscription-only and conservatively includes future renewal cuts until clarified. |
+| D18 | Editor friend was paid $50 on USquare; future editing target $25–50 flat. | Per whole project or per apartment/customer? Does it cover original finishing only, or also all AI variants, consistency, hotspots and QA? |
+| D19 | Owner proposed adding a one-time $100–150 photography fee, plus possible travel charges. | Add it to every customer's subscription (changing included-photography copy), or retain included local photography and quote distance travel only? Current offer is unchanged until answered. |
+
+Travel is reported as 5 minutes to 3 hours away; the two referred sites about 1 h 30 and a $40 bus ride. Record actual round-trip cash/time; the scenario's $40 total/job is an assumption. Target is 5–10 new clients/month and later regional photographers; this is a goal, not sales evidence. [Detailed actuals and scaling model](FIELD_COSTS_SALES_AND_SCALING.md).
+
 ## Cost and readiness are still evidence questions
 
-Approval of a pilot offer does not prove profit or customer demand. The new [cost scenarios](BUSINESS_PRICING_AND_UPDATES.md) show the $628 promotion can lose money when correction time reaches ten hours under the stated assumptions. Track actual work and revise after pilot evidence. Likewise, agreeing to Supabase does not mean Claude's migrations, real sign-in, MFA, Storage or tenant separation are verified. Codex's [PR review](CLAUDE_TENANT_FOUNDATION_REVIEW.md) and production gates still apply.
+Approval of a pilot offer does not prove profit or customer demand. The latest [field-cost model](FIELD_COSTS_SALES_AND_SCALING.md) includes the 22-minute capture example, 20% sales share and known cost ambiguities. Earlier generic total-production scenarios are superseded; AI production/QA time and full-year obligations still need measuring. Track actual work and revise after pilot evidence. Likewise, agreeing to Supabase does not mean Claude's migrations, real sign-in, MFA, Storage or tenant separation are verified. Codex's [PR review](CLAUDE_TENANT_FOUNDATION_REVIEW.md) and production gates still apply.
 
 ## Dated decision log
 
 - October 18: owner replaced one Room/1,000 sq ft/six-view/$79 package with a full Apartment at $69/month, up to two bedrooms/two bathrooms and 18 panoramas, including apartment-wide signup variations. Expanded Suite/office interpretation and requested venue/LLC research.
 - October 18, subsequent reply: owner named the hosted product **OpenView the Platform**, selected **Supabase** and **Stripe**, and agreed to the other business direction. Recorded the current $69/$149/$299 working prices and $628 first-year Apartment draft; retained $199 Suite as an unselected comparison rather than changing price by implication.
 - Still-needed entries above are missing inputs, exact custom quotes, account actions or verification evidence. They are not requests to approve the same business direction again.
+
+- October 18, field-cost follow-up: owner supplied the USquare capture/sale example, original editor fee, planned 20% referral compensation, travel details and regional staffing goal. Recorded these as actual reports, with D17–D19 preserving the new ambiguities rather than treating a possible photography fee as adopted.

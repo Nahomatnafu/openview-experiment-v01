@@ -62,27 +62,55 @@ For $69 monthly with no shoot fee, the business needs to recover upfront product
 
 Use hosted Stripe Checkout, Billing and the customer portal when implemented. The annual pilot would be an explicit first-year-only fixed discount on an annual price, not a permanent coupon or three months of unrestricted free AI. Payments, signed terms, image approvals and publication are distinct events. Live setup still requires the account owner, verified business details, test-mode lifecycle checks and approved terms. [Stripe setup](https://docs.stripe.com/get-started/account/set-up).
 
-## Cost model: test whether $69 and $628 work
+## Actual field costs, commissions and the working cash model
 
-Track contribution after production labor, AI attempts, travel, support, hosting/traffic/backups and payment fees. Fixed platform cost is approximately $100–150/month before variable charges and labor; allocating $10/month per client assumes roughly 10–15 customers. At only two customers it is $50–75 each per month. Engineering, equipment, marketing, insurance, accounting and tax also need funding; these are not included in the illustrative contribution below.
+The owner's October 18 job data supersedes the earlier generic total-production assumptions. One four-bedroom/two-bathroom apartment took **22 minutes to photograph**. USquare paid almost $3,000 for a community/building tour plus 15 unique apartments, self-sourced with no salesperson commission. A thirty-minute allowance per apartment is 450 minutes/7.5 hours; plus one building hour is **8.5 capture hours**, before unlogged travel/admin. The owner paid an editor friend $50, but whether that covered the project or each unit is still being clarified. Existing Kuula hosting was $240/year at the account level.
 
-Standard US domestic-card Payments is 2.9% + $0.30 and pay-as-you-go Billing adds 0.7%. On a single $628 annual payment the simple combined estimate is $22.91, leaving $605.09 before delivery costs. On $828 annual it is $30.11. On $69 monthly it is about $2.78 per payment, or $33.36 over twelve separately rounded payments. Other products, international cards, disputes and tax can add fees. [Payments](https://stripe.com/pricing), [Billing](https://stripe.com/billing/pricing).
+For referred O'Ryan/Executive Suites business, budget the reported **20% of monthly or annual subscription collections**. Future flat editor fees are reported as $25–50, with the scope of AI/hotspot/QA work unconfirmed. The sites are about 1 h 30 away and a $40 bus ride was reported; record round-trip cash/time. These reports support a much faster capture benchmark than previously modeled, but do not measure the 54-view AI-consistency workflow. See [the full field-cost and scaling model](FIELD_COSTS_SALES_AND_SCALING.md) for assumptions and remaining questions.
 
-The following are explicit planning assumptions, not vendor quotes or measured production times. Value owner production time at $35/hour so unpaid labor is visible.
+Illustrative ten-new-customer month, all Apartment annual pilots at $628 and all salesperson-referred:
 
-| Apartment scenario | Production time | AI attempts allowance | Travel | Annual support | Annual platform allocation | Total before payment fees | Contribution at $628 | Contribution at $828 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Efficient | 6 h = $210 | $20 | $20 | $60 | $120 | $430 | $175.09 | $367.89 |
-| Moderate correction | 10 h = $350 | $40.50 | $25 | $105 | $120 | $640.50 | **−$35.41** | $157.39 |
-| Difficult | 16 h = $560 | $108 | $25 | $210 | $180 | $1,083 | **−$477.91** | **−$285.11** |
+| Item | Current photography-included offer | Alternative with $100 photography fee |
+| --- | ---: | ---: |
+| Subscription receipts | $6,280 | $6,280 |
+| Proposed one-time fees | $0 | $1,000 |
+| Sales commission, subscriptions only | −$1,256 | −$1,256 |
+| Assumed original editor: $50/customer | −$500 | −$500 |
+| Conservative payment/Billing allowance | −$229.10 | −$265.10 |
+| Assumed $40 total travel/customer | −$400 | −$400 |
+| Platform bill in collection month | −$150 | −$150 |
+| Assumed AI reserve: $25/customer | −$250 | −$250 |
+| **Cash remaining before owner/photographer labor and future service** | **$3,494.90** | **$4,458.90** |
 
-Moderate AI example: 54 changed-view outputs × 1.5 attempts × assumed $0.50 = $40.50. Difficult example: 54 × 2 × assumed $1 = $108. These assumed unit costs are not current model prices. Capture, cleanup, graph creation, prompting/masks, rejected attempts, repairs, QA and client revision time all count toward production hours. At the $628 promotion, the efficient case contributes only about 28% before the excluded overhead; the ten-hour case loses money. A price that feels affordable to a client can still underpay production.
+The optional $100–150 photography fee is a NEW owner proposal, not automatically adopted. It conflicts with “no separate initial shoot fee” unless that copy/contract changes. At $100, combined first-year price is $728 plus applicable tax/travel; at $150 it is $778. Do not advertise $628 with free photography and then add a mandatory undisclosed charge.
 
-A useful go/no-go target is positive contribution after actual paid labor and at least roughly 40% before fixed overhead for a standard offer, with a consciously budgeted lower-margin pilot. This is a management target, not market evidence. At $628 and a 40% target, delivery costs excluding payment fees would need to stay below about $353.89; the $430 efficient scenario already exceeds that. $628 can be a controlled customer-acquisition experiment, not a proven margin.
+The ten-client example uses a conservative combined payment allowance of roughly 3.6% + $0.30/customer checkout, rounded per payment. Stripe US domestic-card Payments is 2.9% + $0.30 and pay-as-you-go Billing 0.7% of billing volume; actual treatment of one-time charges, separate transactions and other products can differ. Use actual invoices in accounting. [US Payments](https://stripe.com/us/pricing), [Billing](https://stripe.com/billing/pricing).
 
-Suite illustration: at $149/month, annual prepaid standard $1,788 less estimated $64.67 fees leaves $1,723.33. If full three-apartment production takes 30 hours ($1,050), AI $121.50, shared travel $25, support $210/year and platform allocation $240/year, contribution is only $76.83 before other overhead. At $199/month, the same assumptions leave about $655.23. These estimates explain why the larger package needs its own price test; they do not establish that either price will sell or earn a target margin.
+The $4,458.90 cash remainder is close to the owner's $4,500 idea but excludes their pay, future hosting/support, AI production/repair/QA labor, insurance/equipment/bookkeeping, refunds and tax. Valuing 30 capture/travel hours at an illustrative $35/hour uses $1,050; it leaves $3,408.90 before those other obligations. A hired photographer's pay becomes a real cash cost and must replace, rather than duplicate, the same owner labor budget.
 
-Keep retries reserved against an operator budget and reconcile actual charges. The latest local recorded pilot spend was $3.484839 with $2.50 earlier reservations unresolved; account credit is not standing spending approval. No new paid generation was run for this strategy. Historical two-view demonstrations do not establish the cost or quality of 18-view apartment staging.
+A full-year per-client check is also required: $628 minus 20% commission ($125.60) and estimated fees ($22.91) leaves **$479.49 before fulfillment**. If finishing $50, travel $40, AI $25, annual platform allocation $120 and support reserve $60 are used as assumptions, $184.49 remains before photography/AI-production labor and other overhead. Do not subtract those annual allocations again from the monthly cash remainder without reconciling the two views. The $100 photography charge is itself less than the $125.60 subscription commission; it cannot fully pay sales AND independently pay the photographer/travel.
+
+The earlier six-to-sixteen-hour scenarios were hypothetical total production, not measured photography times, and omitted the newly reported commission. They remain in Git history rather than serving as the current forecast. We can assess sustainable prices when the editor's actual scope, commission renewal rule, travel and AI QA time are confirmed.
+
+For labor planning, up to 54 Apartment outputs need inspection. Even one minute/view is 54 minutes/customer or nine hours across ten clients; three minutes/view is 27 batch hours. Those are sensitivities, not measured review times, and exclude prompting/retries. Faster capture improves the business case; the AI output/QA workflow must still be timed.
+
+Track contribution = collected revenue minus sales commission, payment fees, photographer/editor/AI labor and provider calls, travel, allocated future hosting/support, refunds and operating costs. Separate owner compensation from the remaining business profit. Keep cash available to fulfill the entire prepaid term. AI calls stay within explicitly agreed budgets; no paid generation occurred for this update.
+
+## From shooting tours to managing a regional company
+
+The owner targets **5–10 new clients per month** in Minnesota and later trained photographers among friends in Atlanta, Maryland, DC and Virginia. This is a business objective, not an acquisition forecast. Use the owner-reported batch capture workflow to test efficiency, then budget what it costs to replace the owner with paid staff/providers.
+
+Ten new $628 annual subscriptions collect $6,280 now and add **$523.33/month of annualized subscription value** for that cohort. At 5–10 new customers every month, no losses/refunds and the same Apartment price, year one contains 60–120 new accounts, $37,680–$75,360 subscription cash, and $3,140–$6,280 annualized monthly equivalent at month twelve. Photography fees are one-time revenue. Actual tier mix and cancellation change these figures. This is not a revenue-recognition/tax statement.
+
+At the upper target, a purely hypothetical 80% first-renewal rate would mean 96 customers renewing at $828 in year two: **$79,488 gross renewal receipts**, before sales shares and all service costs. If a 20% commission still applies, $15,897.60 of that goes to sales. No second initial photography fee is assumed. Renewal history does not yet exist; do not count these figures as guaranteed salary.
+
+Suggested progression: log a few complete Minnesota deliveries; document capture/upload/QA and pricing acceptance; train one photographer; demonstrate they can capture a whole accepted tour without the owner attending; then add one region at a time. Define resolution/leveling/height, naming, room coverage, no-people/privacy, nadir/seam/camera-placement quality, upload and reshoot responsibility. A camera purchase alone does not establish a repeatable production service.
+
+Each region needs actual capture rates, travel zones, ownership/delivery terms, access controls and appropriate insurance/worker arrangements. Friends get assigned-space upload permissions, not every client's photos, AI keys, billing or publication access. Contractor/employee status depends on the working relationship and applicable law, not the label or friendship. [IRS guidance](https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-defined). Get relevant local/state advice before expanding; no worker engagement or payout was created here.
+
+Keep OpenView as the merchant collecting for its own managed service; pay photographers, editors and salespeople as operating costs. Record commission rules/referral attribution and payout reports separately from subscription entitlements; duplicate billing events must not create duplicate payouts. A marketplace/automated split-payment system is not required just to begin paying service providers.
+
+The owner eventually manages sales, scheduling, partner quality, exceptions, cash and retention. Fund those functions from real contribution before assuming the company can operate without the owner's capture/editing labor. Track clients AND covered apartments/design-view workload; one Suite customer is not the same production effort as one Apartment customer.
 
 ## Why a customer might subscribe—and how we find out
 
@@ -129,6 +157,10 @@ Keep the observed green/lime design, Bricolage Grotesque headings and Instrument
 Proposed card copy: “Apartment — from $69/month. One complete apartment, up to two bedrooms, two bathrooms and 18 panoramas. Photography, editing, stitching, connected tour, up to three design variations at signup and hosting included. Proposed 12-month agreement: $828 total. First-year pilot annual offer: $628 upfront, saving $200; annual renewal $828.” Publish after the agreed offer is implemented accurately, the final service wording is reviewed and a quality-ready demo is accepted. Show coverage and AI concept disclosure next to the price. State that all prices are before applicable tax, if appropriate after tax advice.
 
 Update hero/demo, pricing, quote intake, FAQs, confirmation messages, checkout and terms together. FAQ topics: signup designs versus monthly entitlement, one included shoot, which unit/layout the tour represents, image/hotspot updates, support and extra-work limits, hosting/cancellation/export, AI realism/approval, separate original/AI delivery timelines and mobile/embed/QR availability. Do not advertise features as live before they are implemented and tested. Hosting, login, security and payment launch gates in the production plan still apply.
+
+## New operating inputs to resolve
+
+The owner supplied the 20% referred-sales rate, $25–50 editor target, travel details and the goal of delegating regional capture. Clarify editor per-project/per-unit scope and AI coverage; renewal commission duration/base; and whether to add a $100–150 photography fee or retain included photography with quoted travel. These are new choices/inputs, not a reopening of the brand/Supabase/Stripe decisions. The current base offer remains unchanged pending the fee answer.
 
 ## Recorded decisions and remaining setup
 

@@ -135,3 +135,13 @@ October 18, 2026. Codex owns codex/apartment-business-strategy; documentation on
 - Researched official venue sizes and Minnesota/IRS entity guidance; added LLC_AND_PAYMENT_SETUP.md. O'Ryan 2,500 sq ft remains unverified; the official FAQ states capacity/parking, not floor area.
 - Subsequent owner reply approved brand OpenView the Platform under openviewhomes.com, Supabase Auth, Stripe and the remaining business direction. Recorded current pilot $69/$149/$299 and $628 first-year Apartment direction in OWNER_DECISIONS_PENDING.md. $199 Suite remains an unselected comparison; do not silently change the price. Account details, public sample permissions, exact custom quotes and tests are outstanding inputs/actions, not repeated business approval requests.
 - Reconciled linked commercial/architecture documents. No application/schema/dependency/lockfile changes, paid generation, live prices, payments, DNS settings or entity filing. Validation is document links, pricing arithmetic, source checking and git whitespace; runtime checks are not rerun for documentation-only work.
+
+## Field-cost, referral and regional operating model
+
+October 18, 2026. Codex owns codex/field-costs-sales-model; documentation-only work.
+
+- Recorded owner-supplied 22-minute apartment capture, approximate $3,000 USquare community/15-apartment sale, self-sourced/no commission, $50 editor ambiguity, $240/year account hosting, 20% referred-sales rate, $25–50 editor target and travel. Corrected 450 minutes to 7.5 hours, plus building capture = 8.5 hours.
+- Added FIELD_COSTS_SALES_AND_SCALING.md and replaced generic cost assumptions in the business plan/summary. Modeled ten exact-$628 annual clients, photography included versus proposed $100/$150 fees, commission, processing, travel, current platform and AI reserves. Distinguished immediate cash, owner compensation, full-year obligation and recurring monthly equivalent.
+- Preserved current offer pending the new fee choice. Asked concise clarification for editor scope, sales renewal/base and photography-versus-travel fee. D17–D19 record these without reopening Supabase/Stripe/brand approvals.
+- Added staged Minnesota-to-regional photographer expansion, assigned upload access, capture/QA acceptance, contractor costs/classification review and retention scenarios. No partner invitations, outreach, payments, AI calls or application/dependency changes.
+- Checks: arithmetic, source anchors, document links and git whitespace. Runtime tests are not repeated for documentation-only changes.

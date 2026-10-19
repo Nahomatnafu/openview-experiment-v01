@@ -30,13 +30,25 @@ For Suite, this draft budgets three alternative looks across every included apar
 
 The agreed working pilot copy is **“First year $628 upfront—save $200. Renews at $828/year.”** This is about 24.15% off, not exactly three free months. The owner agreed to this working direction. The final checkout and service wording must match it. The $69 monthly option includes photography under a disclosed 12-month agreement with reviewed cancellation terms; twelve monthly payments total $828. Do not describe a 12-month commitment as cancel-anytime.
 
-## Can we sell this profitably?
+## What your real jobs change
 
-It is a credible offer to test, but we do not yet know whether clients will subscribe. Best initial buyers are managers reusing tours for repeated leasing, office operators and venues showing multiple event looks. A landlord with one short-lived listing may prefer a quoted capture/hosting option. Keep that option available.
+You photographed one larger four-bedroom/two-bathroom apartment in **22 minutes**. USquare paid almost $3,000 for the community/building tour and 15 unique apartments, with no salesperson cut because you found the client. Thirty minutes × 15 is **7.5 hours**, plus the building hour = **8.5 hours** of capture allowance. Your fast shooting is a meaningful advantage; AI consistency/review time remains unmeasured.
 
-The $628 promotion is tight at the full scope. After estimated Stripe processing/Billing fees, about **$605** remains. An illustrative efficient six-hour job with $430 total delivery/support/platform costs leaves about **$175 before other overhead/tax**. A ten-hour case with $640.50 costs loses about **$35**. These are planning assumptions, not measured margins. At ten-hour scope, the $828 standard annual price leaves about $157 before other overhead. More detailed scenarios are in the full plan.
+For referred business, include the **20% salesperson cut**. Editor scope at $25–50 and whether the USquare $50 was per project or per apartment still need clarification. No support requests yet is encouraging for self-service, but isn't a zero-support forecast.
 
-Start with one approved whole-apartment demo, then show it and the exact price to 8–12 actual decision-makers. Seek three bounded paid pilots after the product is ready, track real labor/retries/support, and test annual versus monthly commitment. Compliments are useful feedback; bookings and renewal behavior tell us more about demand. This research task sent no outreach and ran no paid generations.
+Ten $628 annual pilots collect **$6,280**. If you add a new $100 photography fee to each, total collection is **$7,280**. Assuming commission applies to subscriptions only, $50 original editing/client, $40 total travel/client, $150 current platform bill and $25 AI reserve/client, roughly **$4,458.90** cash remains after those costs/payment fees. It is about **$3,494.90** with photography included and no extra fee.
+
+Those remainders exclude your pay, future service obligations, AI prompting/repair/QA labor, equipment/insurance and taxes. Thirty capture/travel hours valued at $35/hour would use another $1,050. Your roughly $4,500 idea is plausible as cash remaining in the extra-fee example, but not established profit for thirty hours. [Full numbers and assumptions](FIELD_COSTS_SALES_AND_SCALING.md).
+
+The $100–150 photography fee is a new option awaiting your choice. It would replace the “no separate initial shoot fee” claim: $628 + $100 = $728 first-year before tax/travel; with $150 it is $778. Alternatively, keep photography included locally and quote only distance travel. A $100 fee does not fully cover the $125.60 salesperson cut on a $628 subscription, let alone capture and travel as well.
+
+## Growing beyond doing every shoot yourself
+
+Your target is **5–10 new customers/month**, first Minnesota and later photographers in Atlanta, Maryland, DC and Virginia. With ten new $628 annual customers, you collect $6,280 now and add **$523.33/month of annualized subscription value** from that cohort. Ten per month for a year would mean 120 accounts and $6,280 month-12 monthly equivalent if all remain paid; that is a scenario, not a forecast.
+
+Build a capture/upload/QA checklist, agree partner rates and travel, test one trained photographer on a full job, and expand one region at a time. Photographer/editor pay, sales commissions, management and support must fit the margin when you stop doing the work yourself. Equipment is only one part of the system. Retention and measured costs will determine whether the company becomes stable over the next one to three years.
+
+The business already has evidence someone paid for your tour service. We still need to test the new annual AI package and time the design/consistency workflow. Start with a few bounded deliveries, track every cost and improve the process before relying on ten new sales every month.
 
 ## Venue sizing
 

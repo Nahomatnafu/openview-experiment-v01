@@ -81,3 +81,7 @@ Keep the existing typography, green/lime palette, generous spacing, photography-
 Owner decisions: keep Supabase Auth versus selecting Clerk; validate revised Apartment/Suite/Venue pricing and service scope; choose exact first-year offer/commitment and hosting renewal; approve which sample room may be public. Codex recommendation is Supabase Auth + Stripe + owned-domain sharing, preserving the existing identity plan until Claude's work is reviewed.
 
 No marketing copy, prices, DNS or accounts were changed. Next implementation after P1 contract review: secure publication links and embed/QR panel, then test-mode Stripe, then the website preview and approved live rollout. See [security/billing research](AUTH_BILLING_SECURITY_RESEARCH.md) and [sharing specification](SHARING_EMBEDS_QR_PLAN.md).
+
+## Owner field-data follow-up
+
+The [field-cost model](FIELD_COSTS_SALES_AND_SCALING.md) now records the owner's USquare sale/capture information, 20% referred-sales rate, editor/travel inputs and regional scaling target. Use it and the current business plan for operating economics. Competitor rates above remain dated market observations; they are not the owner's costs. A new $100–150 photography charge is an option under discussion, not a live price.
