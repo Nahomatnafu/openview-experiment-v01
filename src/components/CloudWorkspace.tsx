@@ -222,12 +222,20 @@ export function CloudWorkspace({ spaceId, storageUrl, publishableKey, mode = 'to
             {canEdit && tour.unlinkedAssets.length > 0 && <section className="recovered-uploads"><h2>Recovered uploads</h2><p>These verified images have not been linked to the tour yet.</p>{tour.unlinkedAssets.map(a => <button key={a.id} disabled={busy} onClick={() => addRecovered(a)}>Add {a.original_filename}</button>)}</section>}
         </main> :
         <main className="tour-workspace">
-            <div className="tour-titlebar"><div><span className="eyebrow">{tour.space.name}</span><h1>{scene?.name ?? 'Your walkthrough'}</h1></div><div className="tour-title-actions"><span className="scene-count">{scenes.length ? index + 1 : 0} / {scenes.length}</span>{canEdit && <button className={editing ? 'primary' : ''} disabled={busy} aria-expanded={panel} aria-controls="hotspot-editor" onClick={() => { if (panel) closeEditor(); else { setPanel(true); setEditing(true); } }}><ViewerIcon name="edit" />{panel ? 'Close editor' : 'Edit hotspots'}</button>}</div></div>
             <div className="tour-stage">
+                <div className="tour-visual">
+                <div className="tour-titlebar"><div><span className="eyebrow">{tour.space.name}</span><h1>{scene?.name ?? 'Your walkthrough'}</h1></div><div className="tour-title-actions"><span className="scene-count">{scenes.length ? index + 1 : 0} / {scenes.length}</span>{canEdit && <button className={editing ? 'primary' : ''} disabled={busy} aria-expanded={panel} aria-controls="hotspot-editor" onClick={() => { if (panel) closeEditor(); else { setPanel(true); setEditing(true); } }}><ViewerIcon name="edit" />{panel ? 'Close editor' : 'Edit hotspots'}</button>}</div></div>
                 <section className="tour-canvas" aria-label="Cloud walkthrough viewer">
                     {placing && <div className="placement-banner" role="status">Drag to look around, then tap the hotspot position or use Place at center.</div>}
                     {scene ? <Viewer scenes={scenes} connections={connections} sceneId={sceneId} placing={placing && !busy} editing={editing && canEdit} onEdit={editConnection} onNavigate={navigate} onRefreshImages={async () => { await refresh(); }} onPlace={position => { setDraft(d => d ? { ...d, position } : d); setPlacing(false); setPanel(true); }} /> : <div className="cloud-empty"><h2>Your tour starts here</h2><p>Add panorama images, then connect them with hotspots.</p><Link className="workspace-button primary" href={'/spaces/' + spaceId + '/images'}>Add images</Link></div>}
                 </section>
+                <nav className="tour-filmstrip" aria-label="Tour images">{scenes.map((s, i) => <button key={s.id} className={'filmstrip-item' + (s.id === sceneId ? ' active' : '')} aria-current={s.id === sceneId ? 'true' : undefined} aria-label={'View image ' + (i + 1) + ': ' + s.name} disabled={busy || placing} onClick={() => navigate(s.id)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={s.thumbnail} alt="" /><span>{s.name}</span>
+                </button>)}</nav>
+                <footer className="tour-statusbar"><span role="status">{status}</span><span>Drag to explore · Select a circle to walk</span></footer>
+                </div>
+                {!panel && <aside className="tour-context" aria-label="Tour details"><span className="eyebrow">YOUR SPACE</span><h2>{tour.space.name}</h2><p>{scenes.length} viewpoints</p>{scene && <><h3>{scene.name}</h3><p className="cloud-filename">Original filename<strong>{scene.originalFilename}</strong></p><p className="muted">Native {scene.width} × {scene.height}</p></>}<div className="tour-context-help"><h3>Explore the space</h3><p>Drag to look around. Select a white circle to walk, or choose an image below.</p><p>Use fullscreen for an uninterrupted view.</p></div></aside>}
                 {panel && canEdit && <aside className="sidebar hotspot-editor" id="hotspot-editor" aria-label="Hotspot editor"><div className="drawer-heading"><div><span className="eyebrow">TOUR EDITOR</span><h2>Hotspots</h2></div><button aria-label="Close hotspot editor" onClick={closeEditor}><ViewerIcon name="close" /></button></div><p className="muted">Select a white circle to edit it, or connect this image to another viewpoint.</p>
                 {scene && <section>
                     <label htmlFor="cloud-scene-name">Scene name</label><input id="cloud-scene-name" value={sceneName} maxLength={255} disabled={busy || !canEdit} onChange={e => setNameDraft({ id: sceneId, value: e.target.value })} />
@@ -254,11 +262,6 @@ export function CloudWorkspace({ spaceId, storageUrl, publishableKey, mode = 'to
 
                 </aside>}
             </div>
-            <nav className="tour-filmstrip" aria-label="Tour images">{scenes.map((s, i) => <button key={s.id} className={'filmstrip-item' + (s.id === sceneId ? ' active' : '')} aria-current={s.id === sceneId ? 'true' : undefined} aria-label={'View image ' + (i + 1) + ': ' + s.name} disabled={busy || placing} onClick={() => navigate(s.id)}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.thumbnail} alt="" /><span>{s.name}</span>
-            </button>)}</nav>
-            <footer className="tour-statusbar"><span role="status">{status}</span><span>Drag to explore · Select a circle to walk</span></footer>
         </main>}
     </div>;
 }
