@@ -2,7 +2,83 @@
 
 October 19, 2026. Branch `codex/claude-operator-ai-editor` from `origin/codex/operator-ai-parallel-base` (56b4075). Reviewer and integrator: Codex. [Contract](AI_EDITOR_PARALLEL_CONTRACT.md) · [Handoff](CLAUDE_OPERATOR_AI_EDITOR_HANDOFF.md).
 
-The plan was committed before any code (386b942). **Implementation head: `cee5fd25c2ee514a2986c156dad94058cb1ebd5b`.** This document is committed on top of it; the final branch head and the draft PR are listed in the PR itself. Not merged, not deployed, no staging migration applied.
+The plan was committed before any code (386b942). Original implementation head: `cee5fd25c2ee514a2986c156dad94058cb1ebd5b`. **Review-fix head: `d501b07722180870f62f032162f0bbddf3328a1a`** (see [Review R1–R3 fixes](#review-r1r3-fixes-october-19-2026) below). This document is committed on top of it; the exact branch head is shown on draft PR #8. Not merged, not deployed, no staging migration applied.
+
+## Review R1–R3 fixes (October 19, 2026)
+
+These respond to Codex's review of head `06413dc` ([CLAUDE_OPERATOR_AI_EDITOR_REVIEW.md](https://github.com/Nahomatnafu/openview-experiment-v01/blob/codex/operator-ai-review/docs/CLAUDE_OPERATOR_AI_EDITOR_REVIEW.md), read with `git show`; the review branch was not merged). All changes are in my scoped files: the migration and rollback, `executor.server.ts`, and the two operator-AI DB test files. The migration file was edited in place because it has never been applied anywhere; there is no staging history for it.
+
+### R1 — claim fencing
+
+- **Claim token.** `ai_claim_job` now issues a fresh random `claim_token` and returns it as `claimToken`.
+  - Every worker transition takes it and checks it under the row lock (`app_private.ai_lock_claimed_job`, `FOR UPDATE`): `ai_job_progress`, `ai_mark_dispatched`, `ai_job_status`, `ai_fail_job` and `ai_complete_job`.
+  - Progress and dispatch also require an unexpired lease and a legal state.
+  - Loss of ownership raises SQLSTATE `PT410` (HTTP 410 through PostgREST).
+  - Re-queuing an expired pre-dispatch claim clears the token.
+  - The token is stripped from every browser-facing job object (tested).
+- **Ambiguous dispatch** (lease lapsed after sending): the job becomes `failed / unknown` and stays reserved, and is never re-claimed or re-sent.
+  - Only the worker holding that dispatch's token can still report. Its late paid result is stored and the exact charge replaces the unknown, or `ai_fail_job` records a known charge.
+  - Any other token gets PT410.
+- **Executor.** It passes `p_claim` on every call. On PT410 it stops and returns `{status:"lost"}` without any further change, so a stale worker never reaches the provider.
+  - After dispatch the token cannot move to another worker, so a lapsed lease only makes stage updates best-effort; `ai_complete_job` stays the authoritative fenced check.
+
+### R2 — no silent ancestry truncation
+
+- **Stored depth.** `ai_outputs.chain_depth` (= base depth + 1; immutable; 1–100) records how many edits an output contains.
+- **Ancestry walk.** `app_private.ai_output_chain` walks the **entire** ancestry, oldest first. It fails closed (`55000`) on a missing link, a cycle, a depth that disagrees with `chain_depth`, mixed scenes or source assets, or more than 100 edits. It never returns a partial list.
+- **Refuse before accepting.** `ai_create_job` validates the ancestry up front and refuses a 101st stacked edit (`54000`).
+- **Claim time.** `ai_claim_job` fails a job closed with `base_unreconstructable` (released, nothing charged) if the history is damaged, and returns `baseDepth`. The executor additionally refuses unless it received exactly `baseDepth` patches.
+
+### R3 — publication checks the whole contributing ancestry
+
+- **Publication.** `ai_publish_variation` walks every applied scene's full ancestry. It refuses if **any** contributing output is mock, or if any quality-flagged contributor (below 4096×2048, or below the source's px/°) lacks an explicit acceptance. That includes an ancestor under a better child.
+- **Creation.** `ai_create_job` refuses a real (paid) job whose base ancestry contains a mock result, so no money is spent on unpublishable work.
+- **Unchanged rules.** Approval still binds the exact revision (an older revision is refused; tested). Applying anything resets approval. Publication still records a release only; originals and `space_tours` are verified unchanged.
+
+### Signature changes (all inside this PR's own unapplied migration)
+
+Only the service-role executor functions changed: `ai_job_progress(job, claim, stage, lease)`, `ai_mark_dispatched(job, claim, lease)`, `ai_job_status(job, claim)`, `ai_complete_job(job, claim, output, actual_usd, request_id)` and `ai_fail_job(job, claim, code, message, actual_usd)`. `ai_claim_job`'s result adds `claimToken` and `baseDepth`; outputs add `chain_depth`. There are no browser-API, shared-contract, auth, cloud, viewer, CSS, dependency or lockfile changes. The rollback was updated for the new signatures and helpers.
+
+### Regression tests added (13)
+
+| Test | Proves |
+| --- | --- |
+| SQL: stale claimant vs replacement | With A's old token: status, progress, dispatch, fail, complete and token-less calls all return PT410, both before and after B dispatches. The job stays B's. B's paid result is stored with its exact $0.1344. No job JSON shown to operators contains the token. |
+| SQL: ambiguous dispatch | Expired dispatched jobs are never re-claimed and stay unknown/reserved. A random token gets PT410. The original claimant's late result is stored (actual cost), and another's late known charge is recorded. The budget reflects both. |
+| SQL: 27 applied edits | The 28th claim returns all 27 patches in order (`baseDepth` 27). |
+| SQL: damaged history | A depth mismatch and an injected cycle are refused at creation (`55000`); a job queued before the damage fails closed at claim (`base_unreconstructable`, released). |
+| SQL: 100-edit cap | The 101st stacked edit is refused before acceptance; nothing is queued. |
+| SQL: mock base | A real job on a mock head is refused. |
+| SQL: mock ancestry at publish | A non-mock, high-quality, approved child over a mock ancestor is refused at publication; no release is recorded. |
+| SQL: low-quality ancestor | A high-quality child doesn't certify a flagged ancestor. Publication succeeds only after the ancestor's explicit acceptance; the exact approved revision is published; originals and live tour are unchanged. |
+| Executor: Codex's repro | Worker A stalls in preparation; B claims, dispatches and starts a paid generation; A resumes with a preparation failure → `lost`, job still `dispatched`, A never calls the provider; B stores its paid result ($0.1344 actual). |
+| Executor: stale resume after success | A resumes after B's paid result is stored → `lost`, no provider call, no new objects, B's result and cost intact. |
+| Executor: lease lapse mid-generation | A concurrent scheduled run finds nothing to re-send (job failed/unknown). A's late paid result is then stored as succeeded with its exact $0.131. |
+| Executor: 27 disjoint pixel edits | The 28th edit downloads all 27 patches in order, and **all 28 edited regions are visible** in the final panorama (marker colour, mean diff > 60) while an untouched direction still matches the original. |
+| Executor: mock base | Queuing a paid job on a mock head is refused. |
+
+**Mutation checks** (temporary, reverted), 6 tried, 5 caught:
+- caught: token check removed (3 tests fail); SQL ancestry truncated at 25 (3 fail); executor applies only the newest 25 patches (1 fail); publication checks the head only (2 fail); mock-base creation guard removed (2 fail).
+- survived: keeping the old token on re-queue. It's defense-in-depth: a queued job allows no worker transition, so every stale call still fails with PT410.
+
+### Results at the review-fix head (sequential, `--maxWorkers=1`)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass |
+| `npm run lint` | Pass, 0 problems |
+| `npm test -- --maxWorkers=1` | 109 passed (unchanged) |
+| `npm run test:studio` | 19 passed, 0 failed, 0 skipped |
+| `npm run test:db -- --maxWorkers=1` (PGlite simulator, Node heap 3 GB) | **97 passed / 2 skipped** (was 84 / 2; +13 regressions). The skips are the existing optional real Storage API tests. |
+| `npm run build` (Node heap 1 GB, `CIRCLE_NODE_TOTAL=2`) | Pass |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+
+### Remaining limitations of these fixes
+
+- **No real concurrency was run.** The interleavings are deterministic on one PGlite connection with requests serialized to mimic per-request transactions. No real two-connection Postgres/PostgREST run, real Supabase migration or real provider call. The row lock, the token check under that lock and `FOR UPDATE SKIP LOCKED` claiming are the mechanisms, but they aren't proven under real parallel load.
+- **Storage objects.** A stale worker never uploads (it loses ownership before dispatch). An orphan is only possible for the current owner if access is revoked between its pre-store check and completion (unchanged from before).
+- **Edit depth.** Edits are capped at 100 per scene per design, and the executor still rebuilds every patch on each job. Time and memory for long chains on 11904×5952 originals are unmeasured.
+- **Ancestor quality acceptance.** A flagged ancestor needs acceptance even if a later edit fully covers it. That is deliberately conservative; the system doesn't infer coverage.
 
 ## Plain-English result
 
