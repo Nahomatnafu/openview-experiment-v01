@@ -211,3 +211,12 @@ October 19, 2026. Integration owner Codex; documentation branch codex/claude-r3-
 October 19, 2026. Integration owner Codex; branch codex/project-status-storage-verified. Owner supplied the existing staging API key through the designated ignored local file and requested a plain-English progress/next-steps review. Scope: targeted real Storage tests, independent cleanup/privacy check, updated evidence and current-status summary. No application, migration, dependency, public website or billing changes.
 
 - Complete: actual Storage API 2/2 pass after owner key setup; independently confirmed zero disposable buckets/objects and zero synthetic client/Auth/space/audit rows, shared bucket still private. Added PROJECT_STATUS_SUMMARY.md with working prototype versus unconnected production features, roles, five next steps and a concrete two-client/two-device acceptance demo. Updated review/status/roadmap entry points. No PR merge or hosted app change; signed-in API/MFA/session and CLI-history gates remain. Validation: targeted provider tests, cleanup/privacy inspection, Markdown links and git whitespace; no duplicate application test/build run for documentation-only edits.
+
+
+## Parallel account and cloud-tour build
+
+October 19, 2026. Owner explicitly authorized partitioned parallel work. Integration owner Codex. Shared branch codex/platform-integration-base combines reviewed foundation 6e76440 and commercial-launch-research 42570f5 without merging GitHub PR #1. Preserve local viewer, exact filenames and supplied Kuula controls.
+
+- Claude owns codex/claude-login-sessions: server runtime configuration, Supabase SDK dependencies/lockfile, login/logout/invitation/MFA/session UI, verified request-session adapter and account dashboard. No cloud schema/tour editor/AI/marketing edits.
+- Codex owns codex/cloud-tours: Supabase cloud-tour/media migration, validation/repositories, private direct uploads, image-quality metadata, scene/hotspot cloud persistence, cloud editor and integration/deployment verification. No edits to Claude-owned auth/config/dependencies. Runtime route wiring depends on Claude runtime/session commit; proceed on framework-independent modules/tests meanwhile.
+- Freeze interfaces and file boundaries in PARALLEL_BUILD_CONTRACT.md before either implementation. Record nightly target as staging acceptance, not a promise of production launch. User requested Photoshop-style floating select/prompt/Generate UI; preserve this as the AI UX direction, separate from finishing auth/cloud originals.

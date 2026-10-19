@@ -70,3 +70,8 @@ The hosted product brand is **OpenView the Platform**, under openviewhomes.com. 
 ## Hosted test preview
 
 The separate authentication-protected Vercel viewer is https://openview-platform-preview.vercel.app. It is currently the static browser-storage prototype, not the complete hosted AI platform. See [current deployment and next steps](docs/VERCEL_STAGING_STATUS.md) and [Claude revision 2 review](docs/CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md). The existing marketing domain remains unchanged.
+
+
+## Shared platform integration base
+
+The codex/platform-integration-base branch combines reviewed tenant foundation head 6e76440 with the current filename/Kuula viewer and planning work. PR #1 remains draft/unmerged. This is a development base, not a deployment or security approval. See docs/PARALLEL_BUILD_CONTRACT.md for exclusive ownership and docs/CLAUDE_LOGIN_SESSIONS_HANDOFF.md for the next Claude assignment. The new request-session adapter initially returns null (fail closed) until Claude implements verified sessions.
