@@ -33,6 +33,9 @@ interface ClaimedJob {
 
 interface Claim {
   runnable: boolean;
+  /** Fencing token: required on every later transition of this claim. */
+  claimToken?: string;
+  baseDepth?: number;
   job: ClaimedJob & { status: string; error_code?: string };
   source?: { originalPath: string; width: number; height: number; sha256: string; originalFilename: string };
   basePatches?: { id: string; patchPath: string; patchX: number; patchY: number; patchWidth: number; patchHeight: number; equirectWidth: number; equirectHeight: number }[];
@@ -44,7 +47,13 @@ export type ExecutorOutcome =
   | { status: "refused"; jobId: string; reason: string }
   | { status: "succeeded"; jobId: string; outputId: string }
   | { status: "cancelled"; jobId: string }
-  | { status: "failed"; jobId: string; code: string; costStatus: "released" | "unknown" | "actual" };
+  | { status: "failed"; jobId: string; code: string; costStatus: "released" | "unknown" | "actual" }
+  /** Another claim now owns the job; this worker changed nothing further. */
+  | { status: "lost"; jobId: string };
+
+/** PostgREST error code for a fenced (stale) claim. */
+export const CLAIM_LOST = "PT410";
+const isClaimLost = (error: unknown) => error instanceof ServiceError && error.code === CLAIM_LOST;
 
 /** The subset of ServiceClient the executor uses (tests back it with real SQL). */
 export interface ExecutorService {
@@ -88,12 +97,26 @@ export async function runExecutorOnce(deps: ExecutorDeps, jobId: string | null =
   if (!claim) return { status: "idle" };
   const job = claim.job;
   if (!claim.runnable) return { status: "refused", jobId: job.id, reason: job.error_code ?? "not_runnable" };
+  const claimToken = claim.claimToken;
+  if (!claimToken) throw new ServiceError("invalid_claim", "The claim carried no ownership token.");
+  // Every worker transition presents this claim's token.
+  const call = <T,>(name: string, args: Record<string, unknown>) => deps.service.rpc<T>(name, { p_job: job.id, p_claim: claimToken, ...args });
 
   let dispatched = false;
+  // After dispatch the job is never re-claimed, so this token stays the only
+  // owner; a lease that lapsed mid-generation only stops stage updates.
+  // ai_complete_job remains the authoritative fenced check.
+  const stage = async (name: "validating" | "blending") => {
+    try {
+      await call("ai_job_progress", { p_stage: name, p_lease_seconds: 300 });
+    } catch (error) {
+      if (!isClaimLost(error)) throw error;
+    }
+  };
   let actualUsd: number | null = null;
   const fail = async (code: string, message: string): Promise<ExecutorOutcome> => {
-    const failed = await deps.service.rpc<{ cost_status: "released" | "unknown" | "actual" }>("ai_fail_job", {
-      p_job: job.id, p_code: code, p_message: message, p_actual_usd: dispatched ? actualUsd : null,
+    const failed = await call<{ cost_status: "released" | "unknown" | "actual" }>("ai_fail_job", {
+      p_code: code, p_message: message, p_actual_usd: dispatched ? actualUsd : null,
     });
     return { status: "failed", jobId: job.id, code, costStatus: failed.cost_status };
   };
@@ -108,6 +131,9 @@ export async function runExecutorOnce(deps: ExecutorDeps, jobId: string | null =
     const original = await deps.service.download(source.originalPath, SOURCE_LIMIT);
     if (createHash("sha256").update(original).digest("hex") !== source.sha256)
       return await fail("source_mismatch", "The original no longer matches its verified checksum.");
+    // The full ancestry must be present: never rebuild from a partial list.
+    if ((claim.basePatches ?? []).length !== (claim.baseDepth ?? 0))
+      return await fail("base_unreconstructable", "The edit history for this scene is incomplete. Nothing was charged.");
     const width = source.width, height = source.height;
     const rgb = await decodeRgb(original, width, height);
     for (const base of claim.basePatches ?? []) {
@@ -128,7 +154,7 @@ export async function runExecutorOnce(deps: ExecutorDeps, jobId: string | null =
       images.push({ role: "reference", png: await sharp(await deps.service.download(ref.viewerPath, SOURCE_LIMIT)).resize({ width: 2048, withoutEnlargement: true }).png().toBuffer() });
 
     // ---- Last checkpoint, then the possibly billable call ----------------
-    const gate = await deps.service.rpc<{ dispatch: boolean; job: { error_code?: string } }>("ai_mark_dispatched", { p_job: job.id, p_lease_seconds: DISPATCH_LEASE_SECONDS });
+    const gate = await call<{ dispatch: boolean; job: { error_code?: string } }>("ai_mark_dispatched", { p_lease_seconds: DISPATCH_LEASE_SECONDS });
     if (!gate.dispatch) return { status: "refused", jobId: job.id, reason: gate.job.error_code ?? "not_dispatched" };
     dispatched = true;
     let result;
@@ -151,20 +177,20 @@ export async function runExecutorOnce(deps: ExecutorDeps, jobId: string | null =
     actualUsd = result.actualUsd;
 
     // ---- Discard cancelled or no-longer-authorized work before storing ----
-    const status = await deps.service.rpc<{ cancel_requested: boolean; status: string; authorized: boolean }>("ai_job_status", { p_job: job.id });
-    if (status.cancel_requested || status.status !== "dispatched" || !status.authorized) {
+    const status = await call<{ cancel_requested: boolean; status: string; authorized: boolean }>("ai_job_status", {});
+    if (status.cancel_requested || (status.status !== "dispatched" && !(status.status === "failed" && (status as { error_code?: string }).error_code === "lease_expired_after_dispatch")) || !status.authorized) {
       // Records the charge and the outcome; stores no output.
-      const closed = await deps.service.rpc<{ job: { status: string; error_code?: string; cost_status: "released" | "unknown" | "actual" } }>(
-        "ai_complete_job", { p_job: job.id, p_output: null, p_actual_usd: actualUsd, p_provider_request_id: result.requestId });
+      const closed = await call<{ job: { status: string; error_code?: string; cost_status: "released" | "unknown" | "actual" } }>(
+        "ai_complete_job", { p_output: null, p_actual_usd: actualUsd, p_provider_request_id: result.requestId });
       return closed.job.status === "cancelled"
         ? { status: "cancelled", jobId: job.id }
         : { status: "failed", jobId: job.id, code: closed.job.error_code ?? "not_stored", costStatus: closed.job.cost_status };
     }
 
     // ---- Validate, blend through the feathered mask, store ---------------
-    await deps.service.rpc("ai_job_progress", { p_job: job.id, p_stage: "validating", p_lease_seconds: 300 });
+    await stage("validating");
     const output = await validateGeneratedImage(result.bytes, size);
-    await deps.service.rpc("ai_job_progress", { p_job: job.id, p_stage: "blending", p_lease_seconds: 300 });
+    await stage("blending");
     const patch = buildPatch(width, height, camera, output.rgb, output.width, 3, mask);
     if (patch.touched === 0) return await fail("empty_patch", "The selection did not map onto the panorama.");
     applyPatch(rgb, width, height, patch);
@@ -180,8 +206,7 @@ export async function runExecutorOnce(deps: ExecutorDeps, jobId: string | null =
     await deps.service.upload(masterPath, result.bytes, output.contentType);
     await deps.service.upload(`${prefix}patch.png`, patchPng, "image/png");
     await deps.service.upload(`${prefix}viewer.jpg`, viewer, "image/jpeg");
-    const done = await deps.service.rpc<{ stored: boolean; output?: { id: string }; job: { status: string } }>("ai_complete_job", {
-      p_job: job.id,
+    const done = await call<{ stored: boolean; output?: { id: string }; job: { status: string } }>("ai_complete_job", {
       p_output: {
         masterPath, masterSha256: output.sha256, masterContentType: output.contentType,
         masterWidth: output.width, masterHeight: output.height,
@@ -196,13 +221,16 @@ export async function runExecutorOnce(deps: ExecutorDeps, jobId: string | null =
     if (!done.stored) return { status: done.job.status === "cancelled" ? "cancelled" : "refused", jobId: job.id, reason: done.job.status } as ExecutorOutcome;
     return { status: "succeeded", jobId: job.id, outputId: done.output!.id };
   } catch (error) {
+    // Ownership moved to another claim: make no further changes at all.
+    if (isClaimLost(error)) return { status: "lost", jobId: job.id };
     const code = error instanceof OutputError || error instanceof ServiceError ? error.code : "executor_error";
     const message = error instanceof OutputError ? error.message
       : error instanceof Error && error.name === "MaskError" ? error.message
       : dispatched ? "Generation failed after the request was sent. The provider may have charged." : "Preparation failed. Nothing was charged.";
     try {
       return await fail(code.replace(/[^a-z_]/g, "_").slice(0, 60) || "executor_error", message);
-    } catch {
+    } catch (failError) {
+      if (isClaimLost(failError)) return { status: "lost", jobId: job.id };
       // The lease will expire and the next claim records the outcome honestly.
       return { status: "failed", jobId: job.id, code, costStatus: dispatched ? "unknown" : "released" };
     }

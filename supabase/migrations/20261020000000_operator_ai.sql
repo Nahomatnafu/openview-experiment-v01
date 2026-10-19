@@ -114,6 +114,8 @@ create table app_private.ai_jobs (
   -- never dispatched, nothing billed.
   cost_status text not null default 'reserved' check (cost_status in ('reserved', 'actual', 'unknown', 'released')),
   provider_request_id text check (char_length(provider_request_id) <= 200),
+  -- Fencing token of the current worker claim; never returned to browsers.
+  claim_token uuid,
   output_id uuid,
   created_at timestamptz not null default now(),
   dispatched_at timestamptz,
@@ -134,6 +136,10 @@ create table app_private.ai_outputs (
   scene_id uuid not null,
   source_asset_id uuid not null,
   base_output_id uuid references app_private.ai_outputs (id),
+  -- 1 + the base output's depth. Lets reconstruction prove it has every
+  -- contributing patch; the cap is enforced before work is accepted.
+  chain_depth integer not null check (chain_depth between 1 and 100),
+  check ((base_output_id is null) = (chain_depth = 1)),
   master_path text not null unique,
   master_sha256 text not null check (master_sha256 ~ '^[0-9a-f]{64}$'),
   master_content_type text not null check (master_content_type in ('image/png', 'image/jpeg', 'image/webp')),
@@ -252,7 +258,7 @@ end $$;
 
 create or replace function app_private.ai_job_json(p_job app_private.ai_jobs)
 returns jsonb language sql stable set search_path = '' as $$
-  select to_jsonb(p_job) - 'mask' - 'idempotency_key'
+  select to_jsonb(p_job) - 'mask' - 'idempotency_key' - 'claim_token'
 $$;
 
 -- Month-to-date committed spend: reserved or unknown jobs count at their
@@ -265,6 +271,33 @@ returns numeric language sql stable security definer set search_path = '' as $$
   from app_private.ai_jobs j
   where j.tenant_id = p_tenant and j.created_at >= date_trunc('month', now())
 $$;
+
+-- Full contributing ancestry of an output, OLDEST FIRST, as jsonb rows.
+-- Fails closed (55000) on a missing link, a cycle, a depth that disagrees
+-- with the stored chain_depth, mixed scenes, or more than the 100-edit cap.
+-- Never returns a truncated list.
+create or replace function app_private.ai_output_chain(p_output uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare cur uuid := p_output; o app_private.ai_outputs; items jsonb := '[]'::jsonb; seen uuid[] := '{}';
+  expected integer; scene uuid; source uuid; n integer := 0;
+begin
+  if p_output is null then return items; end if;
+  while cur is not null loop
+    if cur = any (seen) then raise exception 'Edit history contains a cycle' using errcode = '55000'; end if;
+    select * into o from app_private.ai_outputs where id = cur;
+    if not found then raise exception 'Edit history is incomplete' using errcode = '55000'; end if;
+    if n = 0 then expected := o.chain_depth; scene := o.scene_id; source := o.source_asset_id; end if;
+    if o.chain_depth is distinct from expected - n or o.scene_id <> scene or o.source_asset_id <> source then
+      raise exception 'Edit history is inconsistent' using errcode = '55000'; end if;
+    n := n + 1;
+    if n > 100 then raise exception 'Edit history exceeds the supported depth' using errcode = '55000'; end if;
+    seen := seen || cur;
+    items := jsonb_build_array(to_jsonb(o)) || items;
+    cur := o.base_output_id;
+  end loop;
+  if n <> expected then raise exception 'Edit history is incomplete' using errcode = '55000'; end if;
+  return items;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- Operator and reviewer functions (caller JWT)
@@ -354,7 +387,7 @@ create or replace function public.ai_create_job(
 declare
   v app_private.ai_variations; existing app_private.ai_jobs; j app_private.ai_jobs;
   m app_private.ai_models; b app_private.ai_budgets; scene jsonb; asset uuid; head uuid;
-  committed numeric; active integer; yaw numeric; pitch numeric; fov numeric;
+  committed numeric; active integer; yaw numeric; pitch numeric; fov numeric; existing_edits integer; mock_base boolean;
 begin
   select * into v from app_private.ai_variations where id = p_variation;
   if not found or not app_private.ai_can_generate(v.tenant_id, v.space_id) then
@@ -406,6 +439,18 @@ begin
 
   select * into m from app_private.ai_models where provider = p_provider and model = p_model and resolution = p_resolution and enabled;
   if not found then raise exception 'Unknown or disabled model' using errcode = '22023'; end if;
+  if head is not null then
+    -- Refuse up front rather than accept work whose base cannot be rebuilt.
+    -- ai_output_chain fails closed on any incomplete or cyclic history.
+    select jsonb_array_length(chain), exists (select 1 from jsonb_array_elements(chain) e where (e.value ->> 'is_mock')::boolean)
+      into existing_edits, mock_base
+      from (select app_private.ai_output_chain(head) as chain) c;
+    if existing_edits >= 100 then
+      raise exception 'This scene already has 100 stacked edits in this design; start a new design from the saved tour' using errcode = '54000'; end if;
+    -- Mock pixels can never be published, so a paid edit must not build on them.
+    if mock_base and p_provider <> 'mock' then
+      raise exception 'A real generation cannot build on a mock result; start from the original or a real result' using errcode = '22023'; end if;
+  end if;
   if m.reserve_usd > b.per_job_limit_usd then raise exception 'This model exceeds the per-job limit' using errcode = '54000'; end if;
   select count(*) into active from app_private.ai_jobs where tenant_id = v.tenant_id and status in ('queued', 'claimed', 'dispatched');
   if active >= b.max_concurrent then raise exception 'Too many AI jobs are running for this client' using errcode = '54000'; end if;
@@ -515,12 +560,13 @@ begin
   return to_jsonb(a);
 end $$;
 
--- Publication: operator-only release.publish, exact approved revision, no mock
--- outputs, explicit acceptance for every quality-flagged output. Records a
--- release; never modifies the live tour.
+-- Publication: operator-only release.publish, exact approved revision. Every
+-- output that contributes pixels to an applied scene (the head AND its whole
+-- ancestry) must be non-mock, and every quality-flagged contributor needs an
+-- explicit acceptance. Records a release; never modifies the live tour.
 create or replace function public.ai_publish_variation(p_variation uuid, p_expected_revision integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v app_private.ai_variations; r app_private.ai_releases; outputs jsonb;
+declare v app_private.ai_variations; r app_private.ai_releases; outputs jsonb; head record; item jsonb;
 begin
   select * into v from app_private.ai_variations where id = p_variation for update;
   if not found or coalesce((select auth.jwt()) ->> 'aal', '') <> 'aal2'
@@ -531,13 +577,16 @@ begin
     raise exception 'Design changed; reload before publishing' using errcode = 'PT409'; end if;
   if v.status <> 'approved' or v.approved_revision is distinct from v.revision then
     raise exception 'The client has not approved this exact version' using errcode = '22023'; end if;
-  if exists (select 1 from app_private.ai_variation_scenes s join app_private.ai_outputs o on o.id = s.output_id
-             where s.variation_id = p_variation and o.is_mock) then
-    raise exception 'Mock results cannot be published' using errcode = '22023'; end if;
-  if exists (select 1 from app_private.ai_variation_scenes s join app_private.ai_outputs o on o.id = s.output_id
-             where s.variation_id = p_variation and (o.below_target or o.below_source_density)
-               and not exists (select 1 from app_private.ai_quality_acceptances q where q.output_id = o.id)) then
-    raise exception 'Accept the flagged image quality before publishing' using errcode = '22023'; end if;
+  for head in select s.output_id from app_private.ai_variation_scenes s where s.variation_id = p_variation loop
+    -- Fails closed on a missing, inconsistent or cyclic ancestry.
+    for item in select e.value from jsonb_array_elements(app_private.ai_output_chain(head.output_id)) e loop
+      if (item ->> 'is_mock')::boolean then
+        raise exception 'Mock results cannot be published, including mock edits underneath a later result' using errcode = '22023'; end if;
+      if ((item ->> 'below_target')::boolean or (item ->> 'below_source_density')::boolean)
+         and not exists (select 1 from app_private.ai_quality_acceptances q where q.output_id = (item ->> 'id')::uuid) then
+        raise exception 'Accept the flagged image quality of every contributing edit before publishing' using errcode = '22023'; end if;
+    end loop;
+  end loop;
   select jsonb_object_agg(s.scene_id, s.output_id) into outputs from app_private.ai_variation_scenes s where s.variation_id = p_variation;
   insert into app_private.ai_releases (tenant_id, space_id, variation_id, variation_revision, document, scene_outputs, published_by)
     values (v.tenant_id, v.space_id, v.id, v.revision, v.document, outputs, auth.uid()) returning * into r;
@@ -550,27 +599,44 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- Service executor functions. Callable only by the service role; each one
 -- rechecks the requesting operator's live authorization.
+--
+-- Claim fencing: ai_claim_job issues a fresh random claim token. Every later
+-- worker transition must present the CURRENT token and is checked under the
+-- row lock, together with the lease and a legal state. Re-queuing an expired
+-- claim clears the token, so a stalled worker cannot fail, extend, dispatch
+-- or finalize a replacement worker's job. Loss of ownership raises PT410.
 -- ---------------------------------------------------------------------------
+
+create or replace function app_private.ai_lock_claimed_job(p_job uuid, p_claim uuid)
+returns app_private.ai_jobs language plpgsql security definer set search_path = '' as $$
+declare j app_private.ai_jobs;
+begin
+  select * into j from app_private.ai_jobs where id = p_job for update;
+  if not found or p_claim is null or j.claim_token is distinct from p_claim then
+    raise exception 'This worker no longer owns the job' using errcode = 'PT410'; end if;
+  return j;
+end $$;
 
 create or replace function public.ai_claim_job(p_job uuid, p_lease_seconds integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare j app_private.ai_jobs; a public.space_assets; refs jsonb; chain_json jsonb;
+declare j app_private.ai_jobs; a public.space_assets; refs jsonb; chain_json jsonb; base_depth integer := 0;
 begin
   perform app_private.ai_require_service();
   if p_lease_seconds is null or p_lease_seconds not between 30 and 900 then
     raise exception 'Invalid lease' using errcode = '22023'; end if;
 
-  -- Expired leases. Before dispatch: retry (bounded). After dispatch: the
-  -- provider may have billed, so never re-dispatch; keep the cost reserved.
+  -- Expired leases. Before dispatch: retry (bounded) under a NEW claim. After
+  -- dispatch: the provider may have billed, so never re-dispatch; keep the
+  -- cost reserved and keep the token so only that worker can still report.
   update app_private.ai_jobs set status = 'failed', stage = 'failed', stage_at = now(), finished_at = now(),
       cost_status = 'unknown', error_code = 'lease_expired_after_dispatch', lease_expires_at = null,
       error_message = 'The worker stopped after sending the request. The provider may have charged; reconcile before retrying.'
     where status = 'dispatched' and lease_expires_at < now();
   update app_private.ai_jobs set status = 'failed', stage = 'failed', stage_at = now(), finished_at = now(),
-      cost_status = 'released', error_code = 'retries_exhausted', lease_expires_at = null,
+      cost_status = 'released', error_code = 'retries_exhausted', lease_expires_at = null, claim_token = null,
       error_message = 'The worker stopped repeatedly before sending the request. Nothing was charged.'
     where status = 'claimed' and lease_expires_at < now() and attempts >= 3;
-  update app_private.ai_jobs set status = 'queued', stage = 'queued', stage_at = now(), lease_expires_at = null
+  update app_private.ai_jobs set status = 'queued', stage = 'queued', stage_at = now(), lease_expires_at = null, claim_token = null
     where status = 'claimed' and lease_expires_at < now() and attempts < 3;
 
   select * into j from app_private.ai_jobs
@@ -587,24 +653,40 @@ begin
     return jsonb_build_object('job', app_private.ai_job_json(j), 'runnable', false);
   end if;
 
+  -- The current version is the original plus EVERY earlier applied patch,
+  -- oldest first. An incomplete, inconsistent or cyclic history fails the
+  -- job closed (nothing charged) instead of reconstructing a wrong base.
+  if j.base_output_id is not null then
+    begin
+      select coalesce(jsonb_agg(jsonb_build_object('id', e.value ->> 'id', 'patchPath', e.value ->> 'patch_path',
+          'patchX', (e.value ->> 'patch_x')::integer, 'patchY', (e.value ->> 'patch_y')::integer,
+          'patchWidth', (e.value ->> 'patch_width')::integer, 'patchHeight', (e.value ->> 'patch_height')::integer,
+          'equirectWidth', (e.value ->> 'equirect_width')::integer, 'equirectHeight', (e.value ->> 'equirect_height')::integer,
+          'tenantId', e.value ->> 'tenant_id', 'spaceId', e.value ->> 'space_id', 'sceneId', e.value ->> 'scene_id',
+          'sourceAssetId', e.value ->> 'source_asset_id') order by e.ordinality), '[]')
+        into chain_json
+        from jsonb_array_elements(app_private.ai_output_chain(j.base_output_id)) with ordinality e;
+      if exists (select 1 from jsonb_array_elements(chain_json) c
+                 where c ->> 'tenantId' <> j.tenant_id::text or c ->> 'spaceId' <> j.space_id::text
+                    or c ->> 'sceneId' <> j.scene_id::text or c ->> 'sourceAssetId' <> j.source_asset_id::text) then
+        raise exception 'Edit history belongs to a different scene' using errcode = '55000'; end if;
+      base_depth := jsonb_array_length(chain_json);
+    exception when others then
+      update app_private.ai_jobs set status = 'failed', stage = 'failed', stage_at = now(), finished_at = now(),
+        cost_status = 'released', error_code = 'base_unreconstructable',
+        error_message = 'The edit history for this scene could not be fully reconstructed. Nothing was charged.'
+        where id = j.id returning * into j;
+      perform app_private.record_audit(j.tenant_id, 'service.ai.job.base_unreconstructable', 'ai_job', j.id::text, '{}'::jsonb);
+      return jsonb_build_object('job', app_private.ai_job_json(j), 'runnable', false);
+    end;
+  else
+    chain_json := '[]'::jsonb;
+  end if;
+
   update app_private.ai_jobs set status = 'claimed', stage = 'preparing', stage_at = now(), attempts = attempts + 1,
-    lease_expires_at = now() + make_interval(secs => p_lease_seconds) where id = j.id returning * into j;
+    claim_token = gen_random_uuid(), lease_expires_at = now() + make_interval(secs => p_lease_seconds)
+    where id = j.id returning * into j;
   select * into a from public.space_assets where id = j.source_asset_id;
-  -- The current version is original + every earlier patch, oldest first.
-  with recursive chain(id, base, depth) as (
-    select o2.id, o2.base_output_id, 1 from app_private.ai_outputs o2 where o2.id = j.base_output_id
-    union all
-    select o2.id, o2.base_output_id, c.depth + 1 from app_private.ai_outputs o2 join chain c on o2.id = c.base where c.depth < 25
-  )
-  select coalesce(jsonb_agg(jsonb_build_object('id', o2.id, 'patchPath', o2.patch_path, 'patchX', o2.patch_x,
-      'patchY', o2.patch_y, 'patchWidth', o2.patch_width, 'patchHeight', o2.patch_height,
-      'equirectWidth', o2.equirect_width, 'equirectHeight', o2.equirect_height) order by c.depth desc), '[]')
-    into chain_json
-    from chain c join app_private.ai_outputs o2 on o2.id = c.id
-    where o2.tenant_id = j.tenant_id and o2.space_id = j.space_id and o2.scene_id = j.scene_id
-      and o2.source_asset_id = j.source_asset_id;
-  if j.base_output_id is not null and jsonb_array_length(chain_json) = 0 then
-    raise exception 'Base result missing' using errcode = '22023'; end if;
   select coalesce(jsonb_agg(jsonb_build_object('sceneId', r.scene_id, 'originalPath', sa.original_path,
       'viewerPath', sa.viewer_path)), '[]')
     into refs
@@ -614,21 +696,23 @@ begin
                   where e.value ->> 'id' = r.scene_id::text) sc on true
     join public.space_assets sa on sa.id = sc.asset_id and sa.space_id = j.space_id and sa.status = 'ready';
   return jsonb_build_object('runnable', true,
+    'claimToken', j.claim_token,
     'job', app_private.ai_job_json(j) || jsonb_build_object('mask', j.mask),
     'source', jsonb_build_object('assetId', a.id, 'originalPath', a.original_path, 'contentType', a.content_type,
       'width', a.width, 'height', a.height, 'sha256', a.sha256, 'originalFilename', a.original_filename),
     'basePatches', chain_json,
+    'baseDepth', base_depth,
     'references', refs);
 end $$;
 
-create or replace function public.ai_job_progress(p_job uuid, p_stage text, p_lease_seconds integer)
+create or replace function public.ai_job_progress(p_job uuid, p_claim uuid, p_stage text, p_lease_seconds integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare j app_private.ai_jobs;
 begin
   perform app_private.ai_require_service();
-  select * into j from app_private.ai_jobs where id = p_job for update;
-  if not found or j.status not in ('claimed', 'dispatched') or j.lease_expires_at < now() then
-    raise exception 'Job lease lost' using errcode = '55000'; end if;
+  j := app_private.ai_lock_claimed_job(p_job, p_claim);
+  if j.status not in ('claimed', 'dispatched') or j.lease_expires_at is null or j.lease_expires_at < now() then
+    raise exception 'This worker no longer owns the job' using errcode = 'PT410'; end if;
   if p_stage not in ('preparing', 'blending', 'validating') then raise exception 'Invalid stage' using errcode = '22023'; end if;
   update app_private.ai_jobs set stage = p_stage, stage_at = now(),
     lease_expires_at = now() + make_interval(secs => greatest(30, least(coalesce(p_lease_seconds, 300), 900)))
@@ -636,15 +720,16 @@ begin
   return app_private.ai_job_json(j);
 end $$;
 
--- Last checkpoint before a possibly billable provider call.
-create or replace function public.ai_mark_dispatched(p_job uuid, p_lease_seconds integer)
+-- Last checkpoint before a possibly billable provider call: current claim,
+-- unexpired lease, still claimed (not cancelled), operator still authorized.
+create or replace function public.ai_mark_dispatched(p_job uuid, p_claim uuid, p_lease_seconds integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare j app_private.ai_jobs;
 begin
   perform app_private.ai_require_service();
-  select * into j from app_private.ai_jobs where id = p_job for update;
-  if not found or j.status <> 'claimed' or j.lease_expires_at < now() then
-    raise exception 'Job is not ready to send' using errcode = '55000'; end if;
+  j := app_private.ai_lock_claimed_job(p_job, p_claim);
+  if j.status <> 'claimed' or j.lease_expires_at is null or j.lease_expires_at < now() then
+    raise exception 'This worker no longer owns the job' using errcode = 'PT410'; end if;
   if not app_private.ai_actor_can_generate(j.created_by, j.tenant_id, j.space_id) then
     update app_private.ai_jobs set status = 'failed', stage = 'failed', stage_at = now(), finished_at = now(),
       cost_status = 'released', error_code = 'authorization_revoked', lease_expires_at = null,
@@ -658,26 +743,30 @@ begin
   return jsonb_build_object('job', app_private.ai_job_json(j), 'dispatch', true);
 end $$;
 
--- Read by the worker before storing results, so cancelled or no-longer
--- authorized work is discarded without writing any object.
-create or replace function public.ai_job_status(p_job uuid)
+-- Read by the owning worker before storing results, so cancelled or
+-- no-longer-authorized work is discarded without writing any object.
+create or replace function public.ai_job_status(p_job uuid, p_claim uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare j app_private.ai_jobs;
 begin
   perform app_private.ai_require_service();
-  select * into j from app_private.ai_jobs where id = p_job;
-  if not found then raise exception 'Unknown job' using errcode = '22023'; end if;
+  j := app_private.ai_lock_claimed_job(p_job, p_claim);
   return app_private.ai_job_json(j) || jsonb_build_object('authorized',
     app_private.ai_actor_can_generate(j.created_by, j.tenant_id, j.space_id));
 end $$;
 
-create or replace function public.ai_complete_job(p_job uuid, p_output jsonb, p_actual_usd numeric, p_provider_request_id text)
+-- Accepts the result only from the current claimant: either while
+-- dispatched, or late after its own lease expired post-dispatch (the job was
+-- never re-dispatched, so no other worker can hold that token). The reported
+-- charge is always recorded.
+create or replace function public.ai_complete_job(p_job uuid, p_claim uuid, p_output jsonb, p_actual_usd numeric, p_provider_request_id text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare j app_private.ai_jobs; o app_private.ai_outputs; cost text; prefix text;
+declare j app_private.ai_jobs; o app_private.ai_outputs; cost text; prefix text; depth integer := 1;
 begin
   perform app_private.ai_require_service();
-  select * into j from app_private.ai_jobs where id = p_job for update;
-  if not found or j.status <> 'dispatched' then raise exception 'Job is not awaiting a result' using errcode = '55000'; end if;
+  j := app_private.ai_lock_claimed_job(p_job, p_claim);
+  if not (j.status = 'dispatched' or (j.status = 'failed' and j.error_code = 'lease_expired_after_dispatch')) then
+    raise exception 'Job is not awaiting a result' using errcode = 'PT410'; end if;
   if p_actual_usd is not null and (p_actual_usd < 0 or p_actual_usd > 1000) then
     raise exception 'Invalid cost' using errcode = '22023'; end if;
   cost := case when p_actual_usd is null then 'unknown' else 'actual' end;
@@ -697,10 +786,16 @@ begin
       where id = p_job returning * into j;
     return jsonb_build_object('job', app_private.ai_job_json(j), 'stored', false);
   end if;
+  if p_output is null then
+    -- Nothing to store (the worker discarded it); keep the recorded charge.
+    update app_private.ai_jobs set status = 'failed', stage = 'failed', stage_at = now(), finished_at = now(),
+      error_code = coalesce(error_code, 'not_stored'), lease_expires_at = null where id = p_job returning * into j;
+    return jsonb_build_object('job', app_private.ai_job_json(j), 'stored', false);
+  end if;
 
   prefix := j.tenant_id::text || '/' || j.space_id::text || '/ai/' || j.id::text || '/';
   -- Exact names under this job's own prefix; no traversal or foreign paths.
-  if p_output is null or coalesce(p_output ->> 'masterPath', '') !~ ('^' || prefix || 'master[.](png|jpg|webp)$')
+  if coalesce(p_output ->> 'masterPath', '') !~ ('^' || prefix || 'master[.](png|jpg|webp)$')
      or p_output ->> 'patchPath' is distinct from prefix || 'patch.png'
      or p_output ->> 'viewerPath' is distinct from prefix || 'viewer.jpg' then
     raise exception 'Invalid output paths' using errcode = '22023'; end if;
@@ -708,11 +803,14 @@ begin
      or not exists (select 1 from storage.objects where bucket_id = 'tenant-media' and name = p_output ->> 'patchPath')
      or not exists (select 1 from storage.objects where bucket_id = 'tenant-media' and name = p_output ->> 'viewerPath') then
     raise exception 'Stored result missing' using errcode = '22023'; end if;
+  if j.base_output_id is not null then
+    select chain_depth + 1 into depth from app_private.ai_outputs where id = j.base_output_id;
+  end if;
   insert into app_private.ai_outputs (tenant_id, space_id, job_id, variation_id, scene_id, source_asset_id, base_output_id,
-      master_path, master_sha256, master_content_type, master_width, master_height, patch_path, patch_x, patch_y,
+      chain_depth, master_path, master_sha256, master_content_type, master_width, master_height, patch_path, patch_x, patch_y,
       patch_width, patch_height, viewer_path, equirect_width, equirect_height, source_px_per_degree,
       patch_px_per_degree, below_target, below_source_density, is_mock, model)
-    values (j.tenant_id, j.space_id, j.id, j.variation_id, j.scene_id, j.source_asset_id, j.base_output_id,
+    values (j.tenant_id, j.space_id, j.id, j.variation_id, j.scene_id, j.source_asset_id, j.base_output_id, depth,
       p_output ->> 'masterPath', p_output ->> 'masterSha256', p_output ->> 'masterContentType',
       (p_output ->> 'masterWidth')::integer, (p_output ->> 'masterHeight')::integer, p_output ->> 'patchPath',
       (p_output ->> 'patchX')::integer, (p_output ->> 'patchY')::integer, (p_output ->> 'patchWidth')::integer,
@@ -723,20 +821,30 @@ begin
       j.provider = 'mock', j.model)
     returning * into o;
   update app_private.ai_jobs set status = 'succeeded', stage = 'stored', stage_at = now(), finished_at = now(),
-    output_id = o.id, lease_expires_at = null where id = p_job returning * into j;
+    error_code = null, error_message = null, output_id = o.id, lease_expires_at = null
+    where id = p_job returning * into j;
   perform app_private.record_audit(j.tenant_id, 'service.ai.job.succeeded', 'ai_job', j.id::text,
     jsonb_build_object('output_id', o.id, 'cost_status', cost, 'actual_usd', p_actual_usd, 'requested_by', j.created_by));
   return jsonb_build_object('job', app_private.ai_job_json(j), 'stored', true, 'output', to_jsonb(o));
 end $$;
 
-create or replace function public.ai_fail_job(p_job uuid, p_code text, p_message text, p_actual_usd numeric)
+create or replace function public.ai_fail_job(p_job uuid, p_claim uuid, p_code text, p_message text, p_actual_usd numeric)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare j app_private.ai_jobs;
 begin
   perform app_private.ai_require_service();
-  select * into j from app_private.ai_jobs where id = p_job for update;
-  if not found or j.status not in ('claimed', 'dispatched') then raise exception 'Job is not running' using errcode = '55000'; end if;
+  j := app_private.ai_lock_claimed_job(p_job, p_claim);
   if p_code is null or p_code !~ '^[a-z_]{1,60}$' then raise exception 'Invalid failure code' using errcode = '22023'; end if;
+  if p_actual_usd is not null and (p_actual_usd < 0 or p_actual_usd > 1000) then
+    raise exception 'Invalid cost' using errcode = '22023'; end if;
+  if j.status = 'failed' and j.error_code = 'lease_expired_after_dispatch' then
+    -- Late report from the worker that dispatched: record a known charge only.
+    if p_actual_usd is not null then
+      update app_private.ai_jobs set actual_usd = p_actual_usd, cost_status = 'actual' where id = p_job returning * into j;
+    end if;
+    return app_private.ai_job_json(j);
+  end if;
+  if j.status not in ('claimed', 'dispatched') then raise exception 'Job is not running' using errcode = 'PT410'; end if;
   update app_private.ai_jobs set status = 'failed', stage = 'failed', stage_at = now(), finished_at = now(),
     error_code = p_code, error_message = left(coalesce(p_message, 'Generation failed.'), 500), lease_expires_at = null,
     actual_usd = case when j.status = 'dispatched' then p_actual_usd end,
@@ -771,7 +879,8 @@ end $$;
 revoke all on function
   app_private.ai_space_tenant(uuid), app_private.ai_can_generate(uuid, uuid),
   app_private.ai_actor_can_generate(uuid, uuid, uuid), app_private.ai_require_service(),
-  app_private.ai_job_json(app_private.ai_jobs), app_private.ai_month_committed(uuid)
+  app_private.ai_job_json(app_private.ai_jobs), app_private.ai_month_committed(uuid),
+  app_private.ai_output_chain(uuid), app_private.ai_lock_claimed_job(uuid, uuid)
   from public, anon, authenticated;
 revoke all on function
   public.ai_set_budget(uuid, numeric, numeric, integer), public.ai_space_state(uuid),
@@ -780,9 +889,9 @@ revoke all on function
   public.ai_cancel_job(uuid), public.ai_apply_output(uuid, uuid, integer),
   public.ai_approve_variation(uuid, integer), public.ai_accept_quality(uuid, text),
   public.ai_publish_variation(uuid, integer), public.ai_claim_job(uuid, integer),
-  public.ai_job_progress(uuid, text, integer), public.ai_mark_dispatched(uuid, integer),
-  public.ai_job_status(uuid), public.ai_complete_job(uuid, jsonb, numeric, text),
-  public.ai_fail_job(uuid, text, text, numeric), public.ai_reconcile_cost(uuid, numeric)
+  public.ai_job_progress(uuid, uuid, text, integer), public.ai_mark_dispatched(uuid, uuid, integer),
+  public.ai_job_status(uuid, uuid), public.ai_complete_job(uuid, uuid, jsonb, numeric, text),
+  public.ai_fail_job(uuid, uuid, text, text, numeric), public.ai_reconcile_cost(uuid, numeric)
   from public, anon, authenticated, service_role;
 grant execute on function
   public.ai_set_budget(uuid, numeric, numeric, integer), public.ai_space_state(uuid),
@@ -793,8 +902,8 @@ grant execute on function
   public.ai_publish_variation(uuid, integer)
   to authenticated;
 grant execute on function
-  public.ai_claim_job(uuid, integer), public.ai_job_progress(uuid, text, integer),
-  public.ai_mark_dispatched(uuid, integer), public.ai_job_status(uuid),
-  public.ai_complete_job(uuid, jsonb, numeric, text), public.ai_fail_job(uuid, text, text, numeric),
+  public.ai_claim_job(uuid, integer), public.ai_job_progress(uuid, uuid, text, integer),
+  public.ai_mark_dispatched(uuid, uuid, integer), public.ai_job_status(uuid, uuid),
+  public.ai_complete_job(uuid, uuid, jsonb, numeric, text), public.ai_fail_job(uuid, uuid, text, text, numeric),
   public.ai_reconcile_cost(uuid, numeric)
   to service_role;

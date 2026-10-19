@@ -99,7 +99,15 @@ async function job(variationId: string, options: { key?: string; model?: [string
 async function asService() {
   await actAs(db, "service_role");
 }
-async function stored(jobId: string, ext = "png") {
+// Claim fencing: each claim returns a token that later worker calls present.
+const tokens = new Map<string, string>();
+const tok = (jobId: string) => tokens.get(jobId) ?? null;
+async function claim<T = Record<string, unknown>>(jobId: string | null): Promise<T> {
+  const result = await one<{ claimToken?: string; job?: { id: string } } | null>("select public.ai_claim_job($1,120)", [jobId]);
+  if (result?.claimToken && result.job) tokens.set(result.job.id, result.claimToken);
+  return result as T;
+}
+async function stored(jobId: string, ext = "png", overrides: Record<string, unknown> = {}) {
   await actAsDatabaseOwner(db);
   const prefix = `${tenant}/${space}/ai/${jobId}/`;
   for (const name of [`master.${ext}`, "patch.png", "viewer.jpg"])
@@ -107,17 +115,17 @@ async function stored(jobId: string, ext = "png") {
   return {
     masterPath: prefix + `master.${ext}`, masterSha256: "b".repeat(64), masterContentType: "image/png", masterWidth: 1024,
     masterHeight: 1024, patchPath: prefix + "patch.png", patchX: 100, patchY: 200, patchWidth: 400, patchHeight: 300,
-    viewerPath: prefix + "viewer.jpg", equirectWidth: 8000, equirectHeight: 4000, sourcePxPerDegree: 22.2, patchPxPerDegree: 12.8,
+    viewerPath: prefix + "viewer.jpg", equirectWidth: 8000, equirectHeight: 4000, sourcePxPerDegree: 22.2, patchPxPerDegree: 12.8, ...overrides,
   };
 }
-async function runToSuccess(jobId: string, cost: number | null = 0) {
+async function runToSuccess(jobId: string, cost: number | null = 0, overrides: Record<string, unknown> = {}) {
   await asService();
-  await one("select public.ai_claim_job($1,120)", [jobId]);
-  await one("select public.ai_mark_dispatched($1,300)", [jobId]);
-  const output = await stored(jobId);
+  await claim(jobId);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [jobId, tok(jobId)]);
+  const output = await stored(jobId, "png", overrides);
   await asService();
   return one<{ stored: boolean; output: { id: string }; job: { status: string; cost_status: string } }>(
-    "select public.ai_complete_job($1,$2,$3,'gen-123')", [jobId, output, cost]);
+    "select public.ai_complete_job($1,$4,$2,$3,'gen-123')", [jobId, output, cost, tok(jobId)]);
 }
 
 scenario("anonymous, client roles, staff without MFA/grant and foreign operators are denied AI generation", async () => {
@@ -243,18 +251,17 @@ scenario("executor functions are service-only and the claimed payload carries or
   for (const actor of [op, { sub: owner, aal: "aal2" as const }, "anon" as const]) {
     await actAs(db, actor);
     await expectFailure(db, "select public.ai_claim_job(null,120)", [], /permission denied|Service executor only/);
-    await expectFailure(db, "select public.ai_complete_job($1,'{}',0,null)", [j.id], /permission denied|Service executor only/);
+    await expectFailure(db, "select public.ai_complete_job($1,null,'{}',0,null)", [j.id], /permission denied|Service executor only/);
   }
   await asService();
-  const claim = await one<{ runnable: boolean; source: { originalPath: string; originalFilename: string }; references: { sceneId: string }[]; job: { stage: string; mask: unknown } }>(
-    "select public.ai_claim_job($1,120)", [j.id]);
-  expect(claim.runnable).toBe(true);
-  expect(claim.job.stage).toBe("preparing");
-  expect(claim.job.mask).toEqual(mask);
-  expect(claim.source).toMatchObject({ originalPath: `${tenant}/${space}/${asset}/original`, originalFilename: "USquare_Edited-08.jpg" });
-  expect(claim.references.map((r) => r.sceneId)).toEqual([scene2]);
+  const claimed = await claim<{ runnable: boolean; source: { originalPath: string; originalFilename: string }; references: { sceneId: string }[]; job: { stage: string; mask: unknown } }>(j.id);
+  expect(claimed.runnable).toBe(true);
+  expect(claimed.job.stage).toBe("preparing");
+  expect(claimed.job.mask).toEqual(mask);
+  expect(claimed.source).toMatchObject({ originalPath: `${tenant}/${space}/${asset}/original`, originalFilename: "USquare_Edited-08.jpg" });
+  expect(claimed.references.map((r) => r.sceneId)).toEqual([scene2]);
   // Already claimed: not handed out twice.
-  expect(await one("select public.ai_claim_job($1,120)", [j.id])).toBeNull();
+  expect(await claim(j.id)).toBeNull();
 });
 
 scenario("revocation before dispatch releases the reservation; revocation during generation stores nothing", async () => {
@@ -262,17 +269,17 @@ scenario("revocation before dispatch releases the reservation; revocation during
   const first = await job(v.id);
   const second = await job(v.id);
   await asService();
-  await one("select public.ai_claim_job($1,120)", [second.id]);
-  await one("select public.ai_mark_dispatched($1,300)", [second.id]);
+  await claim(second.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [second.id, tok(second.id)]);
   await actAsDatabaseOwner(db);
   await db.query("update public.operator_assignments set revoked_at=now() where operator_id=$1", [operator]);
   await asService();
-  const revoked = await one<{ runnable: boolean; job: { error_code: string; cost_status: string } }>("select public.ai_claim_job($1,120)", [first.id]);
+  const revoked = await claim<{ runnable: boolean; job: { error_code: string; cost_status: string } }>(first.id);
   expect(revoked).toMatchObject({ runnable: false, job: { error_code: "authorization_revoked", cost_status: "released" } });
   const output = await stored(second.id);
   await asService();
   const late = await one<{ stored: boolean; job: { status: string; error_code: string; cost_status: string; actual_usd: number } }>(
-    "select public.ai_complete_job($1,$2,0.05,'gen-9')", [second.id, output]);
+    "select public.ai_complete_job($1,$3,$2,0.05,'gen-9')", [second.id, output, tok(second.id)]);
   expect(late).toMatchObject({ stored: false, job: { status: "failed", error_code: "authorization_revoked", cost_status: "actual" } });
   expect(Number(late.job.actual_usd)).toBe(0.05);
   await actAsDatabaseOwner(db);
@@ -283,11 +290,11 @@ scenario("staff removal also stops dispatch at the last checkpoint", async () =>
   const v = await variation();
   const j = await job(v.id);
   await asService();
-  await one("select public.ai_claim_job($1,120)", [j.id]);
+  await claim(j.id);
   await actAsDatabaseOwner(db);
   await db.query("update public.operator_assignments set expires_at=now()-interval '1 second', created_at=now()-interval '1 day' where operator_id=$1", [operator]);
   await asService();
-  const result = await one<{ dispatch: boolean; job: { cost_status: string } }>("select public.ai_mark_dispatched($1,300)", [j.id]);
+  const result = await one<{ dispatch: boolean; job: { cost_status: string } }>("select public.ai_mark_dispatched($1,$2,300)", [j.id, tok(j.id)]);
   expect(result).toMatchObject({ dispatch: false, job: { cost_status: "released" } });
 });
 
@@ -298,15 +305,15 @@ scenario("cancellation distinguishes queued work from dispatched, possibly bille
   await actAs(db, op);
   expect(await one("select public.ai_cancel_job($1)", [queued.id])).toMatchObject({ status: "cancelled", cost_status: "released" });
   await asService();
-  await one("select public.ai_claim_job($1,120)", [sent.id]);
-  await one("select public.ai_mark_dispatched($1,300)", [sent.id]);
+  await claim(sent.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [sent.id, tok(sent.id)]);
   await actAs(db, op);
   expect(await one("select public.ai_cancel_job($1)", [sent.id])).toMatchObject({ status: "dispatched", cancel_requested: true, cost_status: "reserved" });
   const state = await one<{ budget: { committedUsd: number } }>("select public.ai_space_state($1)", [space]);
   expect(Number(state.budget.committedUsd)).toBeCloseTo(0.1644, 6);
   const output = await stored(sent.id);
   await asService();
-  const done = await one<{ stored: boolean; job: { status: string; cost_status: string } }>("select public.ai_complete_job($1,$2,null,'gen-x')", [sent.id, output]);
+  const done = await one<{ stored: boolean; job: { status: string; cost_status: string } }>("select public.ai_complete_job($1,$3,$2,null,'gen-x')", [sent.id, output, tok(sent.id)]);
   expect(done).toMatchObject({ stored: false, job: { status: "cancelled", cost_status: "unknown" } });
   // A client role cannot cancel operator work.
   await actAs(db, { sub: owner, aal: "aal2" });
@@ -318,13 +325,13 @@ scenario("unknown charges stay reserved until reconciled; expired leases never r
   const a = await job(v.id, { model: ["openrouter", "google/gemini-3-pro-image", "1K"] });
   const b = await job(v.id, { model: ["openrouter", "google/gemini-3-pro-image", "1K"] });
   await asService();
-  await one("select public.ai_claim_job($1,120)", [a.id]);
-  await one("select public.ai_mark_dispatched($1,300)", [a.id]);
-  await one("select public.ai_claim_job($1,120)", [b.id]);
+  await claim(a.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [a.id, tok(a.id)]);
+  await claim(b.id);
   await actAsDatabaseOwner(db);
   await db.query("update app_private.ai_jobs set lease_expires_at=now()-interval '1 second'");
   await asService();
-  expect(await one("select public.ai_claim_job(null,120)")).toMatchObject({ runnable: true, job: { id: b.id, attempts: 2 } });
+  expect(await claim(null)).toMatchObject({ runnable: true, job: { id: b.id, attempts: 2 } });
   await actAsDatabaseOwner(db);
   const lost = (await db.query<{ status: string; cost_status: string; error_code: string }>("select status,cost_status,error_code from app_private.ai_jobs where id=$1", [a.id])).rows[0];
   expect(lost).toEqual({ status: "failed", cost_status: "unknown", error_code: "lease_expired_after_dispatch" });
@@ -341,7 +348,7 @@ scenario("unknown charges stay reserved until reconciled; expired leases never r
   await actAsDatabaseOwner(db);
   await db.query("update app_private.ai_jobs set attempts=3, lease_expires_at=now()-interval '1 second' where id=$1", [b.id]);
   await asService();
-  await one("select public.ai_claim_job(null,120)");
+  await claim(null);
   await actAsDatabaseOwner(db);
   expect((await db.query("select status,cost_status,error_code from app_private.ai_jobs where id=$1", [b.id])).rows[0])
     .toEqual({ status: "failed", cost_status: "released", error_code: "retries_exhausted" });
@@ -352,19 +359,19 @@ scenario("failures before dispatch release; after dispatch stay unknown unless a
   const a = await job(v.id);
   const b = await job(v.id);
   await asService();
-  await one("select public.ai_claim_job($1,120)", [a.id]);
-  expect(await one("select public.ai_fail_job($1,'source_unavailable','Original missing',null)", [a.id])).toMatchObject({ cost_status: "released" });
-  await one("select public.ai_claim_job($1,120)", [b.id]);
-  await one("select public.ai_mark_dispatched($1,300)", [b.id]);
-  expect(await one("select public.ai_fail_job($1,'invalid_output','Bad image',null)", [b.id])).toMatchObject({ cost_status: "unknown", status: "failed" });
+  await claim(a.id);
+  expect(await one("select public.ai_fail_job($1,$2,'source_unavailable','Original missing',null)", [a.id, tok(a.id)])).toMatchObject({ cost_status: "released" });
+  await claim(b.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [b.id, tok(b.id)]);
+  expect(await one("select public.ai_fail_job($1,$2,'invalid_output','Bad image',null)", [b.id, tok(b.id)])).toMatchObject({ cost_status: "unknown", status: "failed" });
 });
 
 scenario("results are only stored under the job's own paths after the objects exist", async () => {
   const v = await variation();
   const j = await job(v.id);
   await asService();
-  await one("select public.ai_claim_job($1,120)", [j.id]);
-  await one("select public.ai_mark_dispatched($1,300)", [j.id]);
+  await claim(j.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [j.id, tok(j.id)]);
   const output = await stored(j.id);
   await asService();
   for (const bad of [
@@ -372,20 +379,20 @@ scenario("results are only stored under the job's own paths after the objects ex
     { ...output, patchPath: `${foreign}/${foreignSpace}/ai/${j.id}/patch.png` },
     { ...output, viewerPath: output.viewerPath.replace(j.id, uid(77)) },
   ])
-    await expectFailure(db, "select public.ai_complete_job($1,$2,0,null)", [j.id, bad], /Invalid output paths/);
+    await expectFailure(db, "select public.ai_complete_job($1,$3,$2,0,null)", [j.id, bad, tok(j.id)], /Invalid output paths/);
   // A second job whose patch upload never happened.
   await actAs(db, op);
   const missing = await job(v.id);
   await asService();
-  await one("select public.ai_claim_job($1,120)", [missing.id]);
-  await one("select public.ai_mark_dispatched($1,300)", [missing.id]);
+  await claim(missing.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [missing.id, tok(missing.id)]);
   await actAsDatabaseOwner(db);
   const prefix = `${tenant}/${space}/ai/${missing.id}/`;
   for (const name of ["master.png", "viewer.jpg"])
     await db.query("insert into storage.objects(bucket_id,name) values('tenant-media',$1)", [prefix + name]);
   await asService();
-  await expectFailure(db, "select public.ai_complete_job($1,$2,0,null)",
-    [missing.id, { ...output, masterPath: prefix + "master.png", patchPath: prefix + "patch.png", viewerPath: prefix + "viewer.jpg" }], /Stored result missing/);
+  await expectFailure(db, "select public.ai_complete_job($1,$3,$2,0,null)",
+    [missing.id, { ...output, masterPath: prefix + "master.png", patchPath: prefix + "patch.png", viewerPath: prefix + "viewer.jpg" }, tok(missing.id)], /Stored result missing/);
 });
 
 scenario("apply, approve, accept quality and publish are separate, exact-revision, audited steps", async () => {
@@ -471,3 +478,234 @@ it("operator AI rollback removes only its own objects when empty, then re-applie
     await db.exec(migration.sql);
     expect((await db.query("select count(*)::int as n from app_private.ai_models")).rows[0]).toEqual({ n: 10 });
   }));
+
+// ---------------------------------------------------------------------------
+// Review R1-R3 regressions. Deterministic interleavings on ONE simulator
+// connection: they prove the fencing rules, not real multi-connection timing.
+// ---------------------------------------------------------------------------
+
+async function expectCode(sql: string, params: unknown[], code: string) {
+  await db.exec("savepoint expect_code");
+  let caught: { code?: string } | null = null;
+  try {
+    await db.query(sql, params);
+  } catch (error) {
+    caught = error as { code?: string };
+  }
+  await db.exec("rollback to savepoint expect_code");
+  expect(caught?.code, sql).toBe(code);
+}
+async function expireLeases() {
+  await actAsDatabaseOwner(db);
+  await db.query("update app_private.ai_jobs set lease_expires_at = now() - interval '1 second' where lease_expires_at is not null");
+}
+async function jobState(id: string) {
+  await actAsDatabaseOwner(db);
+  return (await db.query<Record<string, unknown>>("select status, cost_status, actual_usd, attempts, error_code, output_id from app_private.ai_jobs where id=$1", [id])).rows[0];
+}
+async function applyHead(variationId: string, outputId: string) {
+  await actAs(db, op);
+  const state = await one<{ variations: { id: string; revision: number }[] }>("select public.ai_space_state($1)", [space]);
+  const current = state.variations.find((x) => x.id === variationId)!;
+  return one<{ revision: number }>("select public.ai_apply_output($1,$2,$3)", [variationId, outputId, current.revision]);
+}
+
+scenario("R1: a stale claimant cannot read, extend, dispatch, fail or finalize its replacement's claim", async () => {
+  const v = await variation();
+  const j = await job(v.id, { model: ["openrouter", "google/gemini-3-pro-image", "1K"] });
+  await asService();
+  await claim(j.id);
+  const stale = tok(j.id)!;
+  await expireLeases();
+  await asService();
+  await claim(j.id); // worker B takes over under a NEW token
+  const current = tok(j.id)!;
+  expect(current).not.toBe(stale);
+  const staleCalls: [string, unknown[]][] = [
+    ["select public.ai_job_status($1,$2)", [j.id, stale]],
+    ["select public.ai_job_progress($1,$2,'blending',300)", [j.id, stale]],
+    ["select public.ai_mark_dispatched($1,$2,300)", [j.id, stale]],
+    ["select public.ai_fail_job($1,$2,'source_mismatch','stale',null)", [j.id, stale]],
+    ["select public.ai_complete_job($1,$2,null,0.5,'stale')", [j.id, stale]],
+    ["select public.ai_fail_job($1,null,'source_mismatch','no token',null)", [j.id]],
+  ];
+  for (const [sql, params] of staleCalls) {
+    await asService();
+    await expectCode(sql, params, "PT410");
+  }
+  expect(await jobState(j.id)).toMatchObject({ status: "claimed", attempts: 2, cost_status: "reserved" });
+  // B dispatches; the stale worker's late preparation failure still has no effect.
+  await asService();
+  await one("select public.ai_mark_dispatched($1,$2,300)", [j.id, current]);
+  for (const [sql, params] of staleCalls) {
+    await asService();
+    await expectCode(sql, params, "PT410");
+  }
+  expect(await jobState(j.id)).toMatchObject({ status: "dispatched", cost_status: "reserved" });
+  // B's paid result is stored with its exact cost.
+  const output = await stored(j.id);
+  await asService();
+  const done = await one<{ stored: boolean; job: { status: string; cost_status: string; actual_usd: number } }>(
+    "select public.ai_complete_job($1,$2,$3,0.1344,'gen-b')", [j.id, current, output]);
+  expect(done).toMatchObject({ stored: true, job: { status: "succeeded", cost_status: "actual" } });
+  expect(Number(done.job.actual_usd)).toBe(0.1344);
+  // The claim token never reaches the browser.
+  await actAs(db, op);
+  const state = await one<{ jobs: Record<string, unknown>[] }>("select public.ai_space_state($1)", [space]);
+  expect(JSON.stringify(state)).not.toContain(current);
+  expect(state.jobs.every((x) => !("claim_token" in x))).toBe(true);
+});
+
+scenario("R1: after an ambiguous dispatch only the original claimant reports late; the cost stays unknown until then", async () => {
+  const v = await variation();
+  const a = await job(v.id, { model: ["openrouter", "google/gemini-3-pro-image", "1K"] });
+  const b = await job(v.id, { model: ["openrouter", "google/gemini-3-pro-image", "1K"] });
+  await asService();
+  await claim(a.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [a.id, tok(a.id)]);
+  await claim(b.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [b.id, tok(b.id)]);
+  await expireLeases();
+  await asService();
+  expect(await claim(null)).toBeNull(); // dispatched work is never re-claimed
+  expect(await jobState(a.id)).toMatchObject({ status: "failed", cost_status: "unknown", error_code: "lease_expired_after_dispatch" });
+  await actAs(db, op);
+  let state = await one<{ budget: { committedUsd: number } }>("select public.ai_space_state($1)", [space]);
+  expect(Number(state.budget.committedUsd)).toBeCloseTo(0.1644 * 2, 6);
+  // An unrelated token is refused.
+  await asService();
+  await expectCode("select public.ai_complete_job($1,$2,null,0.1,'x')", [a.id, "e0000000-0000-4000-8000-000000000000"], "PT410");
+  // A's paid result arrives late and is stored; B reports only its charge.
+  const output = await stored(a.id);
+  await asService();
+  const late = await one<{ stored: boolean; job: { status: string; cost_status: string } }>(
+    "select public.ai_complete_job($1,$2,$3,0.131,'gen-late')", [a.id, tok(a.id), output]);
+  expect(late).toMatchObject({ stored: true, job: { status: "succeeded", cost_status: "actual" } });
+  expect(await one("select public.ai_fail_job($1,$2,'provider_failed','late failure',0.02)", [b.id, tok(b.id)])).toMatchObject({ status: "failed", cost_status: "actual" });
+  await actAs(db, op);
+  state = await one("select public.ai_space_state($1)", [space]);
+  expect(Number(state.budget.committedUsd)).toBeCloseTo(0.131 + 0.02, 6);
+});
+
+async function stackEdits(v: { id: string }, count: number) {
+  const heads: string[] = [];
+  for (let i = 0; i < count; i++) {
+    await actAs(db, op);
+    const j = await job(v.id, { base: heads.at(-1) ?? null });
+    const done = await runToSuccess(j.id, 0, { patchX: 10 * i });
+    await applyHead(v.id, done.output.id);
+    heads.push(done.output.id);
+  }
+  return heads;
+}
+
+function slowScenario(name: string, run: () => Promise<void>) {
+  it(name, () => inTransaction(db, async () => { await seed(); await run(); }), 300000);
+}
+
+slowScenario("R2: the next edit receives every one of 27 earlier applied edits, oldest first", async () => {
+  const v = await variation();
+  const heads = await stackEdits(v, 27);
+  await actAs(db, op);
+  const next = await job(v.id, { base: heads.at(-1)! });
+  await asService();
+  const claimed = await claim<{ runnable: boolean; baseDepth: number; basePatches: { id: string; patchX: number }[] }>(next.id);
+  expect(claimed.runnable).toBe(true);
+  expect(claimed.baseDepth).toBe(27);
+  expect(claimed.basePatches.map((p) => p.id)).toEqual(heads);
+  expect(claimed.basePatches.map((p) => p.patchX)).toEqual(heads.map((_, i) => 10 * i));
+});
+
+scenario("R2: an inconsistent or cyclic history fails closed instead of truncating", async () => {
+  const v = await variation();
+  const heads = await stackEdits(v, 3);
+  const corruptions: [string, unknown[]][] = [
+    ["update app_private.ai_outputs set chain_depth = 7 where id = $1", [heads[1]]], // depth disagrees
+    ["update app_private.ai_outputs set base_output_id = $2, chain_depth = 4 where id = $1", [heads[0], heads[2]]], // cycle
+  ];
+  for (const [corrupt, params] of corruptions) {
+    await actAsDatabaseOwner(db);
+    await db.exec("savepoint corrupt");
+    // Bypass the row checks only to simulate damaged data.
+    await db.exec("alter table app_private.ai_outputs drop constraint if exists ai_outputs_check");
+    await db.exec("alter table app_private.ai_outputs drop constraint if exists ai_outputs_chain_depth_check");
+    await db.query(corrupt, params);
+    await actAs(db, op);
+    await expectCode("select public.ai_create_job($1,$2,$3,$4,'edit','x',$5,$6,'{}','mock','openview-mock-tint','1K')",
+      [v.id, scene, heads[2], key(), camera, mask], "55000");
+    // A job queued before the damage is refused at claim, with nothing charged.
+    await actAsDatabaseOwner(db);
+    const queued = (await db.query<{ id: string }>(
+      "insert into app_private.ai_jobs(tenant_id,space_id,variation_id,scene_id,source_asset_id,base_output_id,created_by,idempotency_key,kind,prompt,camera,mask,provider,model,resolution,output_px,estimated_usd,reserved_usd) values($1,$2,$3,$4,$5,$6,$7,$8,'edit','x',$9,$10,'mock','openview-mock-tint','1K',1024,0,0) returning id",
+      [tenant, space, v.id, scene, asset, heads[2], operator, key(), camera, mask])).rows[0];
+    await asService();
+    expect(await claim(queued.id)).toMatchObject({ runnable: false, job: { error_code: "base_unreconstructable", cost_status: "released" } });
+    await actAsDatabaseOwner(db);
+    await db.exec("rollback to savepoint corrupt");
+  }
+});
+
+slowScenario("R2: work past the supported depth is refused before it is accepted", async () => {
+  const v = await variation();
+  const heads = await stackEdits(v, 100);
+  await actAs(db, op);
+  await expectCode("select public.ai_create_job($1,$2,$3,$4,'edit','x',$5,$6,'{}','mock','openview-mock-tint','1K')",
+    [v.id, scene, heads.at(-1), key(), camera, mask], "54000");
+  await actAsDatabaseOwner(db);
+  expect((await db.query("select count(*)::int as n from app_private.ai_jobs where status='queued'")).rows[0]).toEqual({ n: 0 });
+});
+
+scenario("R3: a real generation cannot build on a mock result", async () => {
+  const v = await variation();
+  const [mockHead] = await stackEdits(v, 1);
+  await actAs(db, op);
+  await expectFailure(db, "select public.ai_create_job($1,$2,$3,$4,'edit','x',$5,$6,'{}','openrouter','google/gemini-3-pro-image','1K')",
+    [v.id, scene, mockHead, key(), camera, mask], /cannot build on a mock/);
+});
+
+scenario("R3: mock pixels anywhere in the applied ancestry block publication", async () => {
+  const v = await variation();
+  const [mockHead] = await stackEdits(v, 1);
+  // Simulate pre-existing mixed history (the creation guard now blocks it):
+  // a non-mock, high-quality child recorded over a mock base.
+  await actAs(db, op);
+  const child = await job(v.id, { base: mockHead });
+  const done = await runToSuccess(child.id, 0.13, { patchPxPerDegree: 40 });
+  await actAsDatabaseOwner(db);
+  await db.query("update app_private.ai_outputs set is_mock = false where id = $1", [done.output.id]);
+  const applied = await applyHead(v.id, done.output.id);
+  await actAs(db, { sub: reviewer });
+  await one("select public.ai_approve_variation($1,$2)", [v.id, applied.revision]);
+  await actAs(db, op);
+  await expectFailure(db, "select public.ai_publish_variation($1,$2)", [v.id, applied.revision], /mock edits underneath/);
+  await actAsDatabaseOwner(db);
+  expect((await db.query("select count(*)::int as n from app_private.ai_releases")).rows[0]).toEqual({ n: 0 });
+});
+
+scenario("R3: a low-quality ancestor still needs acceptance under a high-quality child; approval binds the exact revision", async () => {
+  const v = await variation();
+  await actAs(db, op);
+  const low = await job(v.id, { model: ["openrouter", "google/gemini-3-pro-image", "1K"] });
+  const lowDone = await runToSuccess(low.id, 0.134); // fixture: 12.8 px/deg < 22.2 source -> flagged
+  await applyHead(v.id, lowDone.output.id);
+  await actAs(db, op);
+  const high = await job(v.id, { base: lowDone.output.id, model: ["openrouter", "google/gemini-3-pro-image", "4K"] });
+  const highDone = await runToSuccess(high.id, 0.24, { patchPxPerDegree: 45 });
+  const applied = await applyHead(v.id, highDone.output.id);
+  await actAsDatabaseOwner(db);
+  expect((await db.query("select below_source_density, below_target from app_private.ai_outputs where id=$1", [highDone.output.id])).rows[0])
+    .toEqual({ below_source_density: false, below_target: false });
+  // Approval of an older revision does not count.
+  await actAs(db, { sub: reviewer });
+  await expectFailure(db, "select public.ai_approve_variation($1,$2)", [v.id, applied.revision - 1], /Design changed/);
+  await one("select public.ai_approve_variation($1,$2)", [v.id, applied.revision]);
+  await actAs(db, op);
+  await expectFailure(db, "select public.ai_publish_variation($1,$2)", [v.id, applied.revision], /every contributing edit/);
+  await one("select public.ai_accept_quality($1,'Inspected the earlier 1K edit at 100%: seams and geometry acceptable')", [lowDone.output.id]);
+  const release = await one<{ variation_revision: number; scene_outputs: Record<string, string> }>("select public.ai_publish_variation($1,$2)", [v.id, applied.revision]);
+  expect(release).toMatchObject({ variation_revision: applied.revision, scene_outputs: { [scene]: highDone.output.id } });
+  // Originals and the live tour are untouched by publication.
+  await actAsDatabaseOwner(db);
+  expect((await db.query("select revision, document from public.space_tours where space_id=$1", [space])).rows[0]).toEqual({ revision: 3, document: tourDoc });
+  expect((await db.query("select count(*)::int as n from public.space_assets where id = $1 and status='ready' and sha256 = $2", [asset, "a".repeat(64)])).rows[0]).toEqual({ n: 1 });
+});

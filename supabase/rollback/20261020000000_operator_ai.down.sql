@@ -12,11 +12,11 @@ do $$ begin
 end $$;
 
 drop function public.ai_reconcile_cost(uuid, numeric);
-drop function public.ai_fail_job(uuid, text, text, numeric);
-drop function public.ai_complete_job(uuid, jsonb, numeric, text);
-drop function public.ai_job_status(uuid);
-drop function public.ai_mark_dispatched(uuid, integer);
-drop function public.ai_job_progress(uuid, text, integer);
+drop function public.ai_fail_job(uuid, uuid, text, text, numeric);
+drop function public.ai_complete_job(uuid, uuid, jsonb, numeric, text);
+drop function public.ai_job_status(uuid, uuid);
+drop function public.ai_mark_dispatched(uuid, uuid, integer);
+drop function public.ai_job_progress(uuid, uuid, text, integer);
 drop function public.ai_claim_job(uuid, integer);
 drop function public.ai_publish_variation(uuid, integer);
 drop function public.ai_accept_quality(uuid, text);
@@ -27,6 +27,8 @@ drop function public.ai_create_job(uuid, uuid, uuid, text, text, text, jsonb, js
 drop function public.ai_create_variation(uuid, text, integer);
 drop function public.ai_space_state(uuid);
 drop function public.ai_set_budget(uuid, numeric, numeric, integer);
+drop function app_private.ai_lock_claimed_job(uuid, uuid);
+drop function app_private.ai_output_chain(uuid);
 drop function app_private.ai_month_committed(uuid);
 drop function app_private.ai_job_json(app_private.ai_jobs);
 drop function app_private.ai_require_service();

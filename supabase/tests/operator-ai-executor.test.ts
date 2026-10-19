@@ -42,8 +42,34 @@ const camera = { yaw: 30, pitch: -10, fov: 80 };
 const mask = { strokes: [{ mode: "add", radius: 0.12, points: [[0.45, 0.5], [0.55, 0.5]] }], feather: 12 };
 
 let objects: Map<string, Buffer>;
+// Each simulated request runs alone, like a PostgREST transaction, so two
+// interleaved workers on the single simulator connection cannot mix statements.
+let requestChain: Promise<unknown> = Promise.resolve();
+function exclusive<T>(run: () => Promise<T>): Promise<T> {
+  const next = requestChain.then(run, run);
+  requestChain = next.catch(() => undefined);
+  return next;
+}
 const service: ExecutorService = {
-  async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+    return exclusive(() => rawRpc<T>(name, args));
+  },
+  async download(path: string) {
+    const bytes = objects.get(path);
+    if (!bytes) throw new ServiceError("source_unavailable", "missing");
+    return bytes;
+  },
+  upload(path: string, bytes: Buffer) {
+    return exclusive(async () => {
+      if (objects.has(path)) throw new ServiceError("storage_conflict", "exists");
+      objects.set(path, bytes);
+      await actAsDatabaseOwner(db);
+      await db.query("insert into storage.objects(bucket_id,name) values('tenant-media',$1)", [path]);
+    });
+  },
+};
+async function rawRpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  {
     const keys = Object.keys(args);
     const sql = `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as result`;
     await actAs(db, "service_role");
@@ -58,19 +84,11 @@ const service: ExecutorService = {
     } finally {
       await actAsDatabaseOwner(db);
     }
-  },
-  async download(path: string) {
-    const bytes = objects.get(path);
-    if (!bytes) throw new ServiceError("source_unavailable", "missing");
-    return bytes;
-  },
-  async upload(path: string, bytes: Buffer) {
-    if (objects.has(path)) throw new ServiceError("storage_conflict", "exists");
-    objects.set(path, bytes);
-    await actAsDatabaseOwner(db);
-    await db.query("insert into storage.objects(bucket_id,name) values('tenant-media',$1)", [path]);
-  },
-};
+  }
+}
+/** Direct SQL from a test step, serialized with the workers. */
+const sql = <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
+  exclusive(async () => { await actAsDatabaseOwner(db); return (await db.query<T>(text, params)).rows; });
 
 async function seed() {
   objects = new Map([[originalPath, panorama], [`${tenant}/${space}/${asset2}/viewer.jpg`, await sharp(panorama).jpeg().toBuffer()]]);
@@ -98,18 +116,18 @@ async function seed() {
   await actAsDatabaseOwner(db);
 }
 
-function scenario(name: string, run: () => Promise<void>) {
-  it(name, () => inTransaction(db, async () => { await seed(); await run(); }), 120000);
+function scenario(name: string, run: () => Promise<void>, timeout = 120000) {
+  it(name, () => inTransaction(db, async () => { await seed(); await run(); }), timeout);
 }
 
 let n = 0;
-async function queue(options: { base?: string | null; variation?: string; model?: [string, string, string] } = {}) {
+async function queue(options: { base?: string | null; variation?: string; model?: [string, string, string]; camera?: typeof camera; mask?: typeof mask } = {}) {
   await actAs(db, op);
   const variation = options.variation ?? (await db.query<{ v: { id: string } }>("select public.ai_create_variation($1,'Design',1) as v", [space])).rows[0].v.id;
   const [provider, model, resolution] = options.model ?? ["mock", "openview-mock-tint", "1K"];
   const job = (await db.query<{ j: { id: string } }>(
     "select public.ai_create_job($1,$2,$3,$4,'edit','Make the wall blue',$5,$6,$7,$8,$9,$10) as j",
-    [variation, scene, options.base ?? null, "exec-key-" + String(++n).padStart(10, "0"), camera, mask, [scene2], provider, model, resolution],
+    [variation, scene, options.base ?? null, "exec-key-" + String(++n).padStart(10, "0"), options.camera ?? camera, options.mask ?? mask, [scene2], provider, model, resolution],
   )).rows[0].j;
   await actAsDatabaseOwner(db);
   return { variation, jobId: job.id };
@@ -244,4 +262,170 @@ scenario("an unconfigured provider fails before dispatch and releases the reserv
   const { jobId } = await queue({ model: ["openrouter", "google/gemini-3-pro-image", "1K"] });
   expect(await runExecutorOnce({ service, provider: () => null })).toMatchObject({ status: "failed", code: "provider_unavailable", costStatus: "released" });
   expect(await jobRow(jobId)).toMatchObject({ status: "failed", cost_status: "released" });
+});
+
+// ---------------------------------------------------------------------------
+// Review R1-R3 regressions: deterministic interleavings of two executor runs
+// on one simulator connection (requests serialized). They prove fencing
+// rules; they are not a real multi-connection concurrency run.
+// ---------------------------------------------------------------------------
+
+const realModel: [string, string, string] = ["openrouter", "google/gemini-3-pro-image", "1K"];
+const paid = (usd: number, tag: string): ImageProvider => ({
+  id: "openrouter",
+  generate: async (request) => ({ ...(await mockProvider.generate(request)), actualUsd: usd, requestId: tag }),
+});
+function gate() {
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => (open = resolve));
+  return { open, opened };
+}
+/** Worker A's view of storage: its read of the original stalls until released. */
+function stallingService(stalled: () => void, resume: Promise<void>, bytes: () => Buffer): ExecutorService {
+  return {
+    ...service,
+    async download(path, limit) {
+      if (path !== originalPath) return service.download(path, limit);
+      stalled();
+      await resume;
+      return bytes();
+    },
+  };
+}
+const expireLease = (jobId: string) => sql("update app_private.ai_jobs set lease_expires_at = now() - interval '1 second' where id = $1", [jobId]);
+
+scenario("R1: a stale worker's preparation failure cannot touch its replacement's dispatched paid job", async () => {
+  const { jobId } = await queue({ model: realModel });
+  const aStalled = gate(), aResume = gate();
+  let aProviderCalls = 0;
+  // A reads a damaged original, so on resuming it reports a source failure.
+  const a = runExecutorOnce({
+    service: stallingService(aStalled.open, aResume.opened, () => Buffer.concat([panorama, Buffer.from([1])])),
+    provider: () => ({ id: "openrouter", generate: async (r) => { aProviderCalls++; return paid(1, "a").generate(r); } }),
+  });
+  await aStalled.opened;
+  await expireLease(jobId);
+  let aOutcome: unknown;
+  // B claims and dispatches; while B's paid generation is in flight, A resumes and fails.
+  const b = await runExecutorOnce({
+    service,
+    provider: () => ({ id: "openrouter", generate: async (r) => {
+      expect((await jobRow(jobId)).status).toBe("dispatched");
+      aResume.open();
+      aOutcome = await a;
+      expect((await jobRow(jobId)).status).toBe("dispatched"); // A changed nothing
+      return paid(0.1344, "gen-b").generate(r);
+    } }),
+  });
+  expect(aOutcome).toEqual({ status: "lost", jobId });
+  expect(aProviderCalls).toBe(0);
+  expect(b).toMatchObject({ status: "succeeded", jobId });
+  const row = await jobRow(jobId);
+  expect(row).toMatchObject({ status: "succeeded", cost_status: "actual", output_id: (b as { outputId: string }).outputId });
+  expect(Number(row.actual_usd)).toBe(0.1344);
+});
+
+scenario("R1: a stale worker resuming after its replacement's paid result never reaches the provider", async () => {
+  const { jobId } = await queue({ model: realModel });
+  const aStalled = gate(), aResume = gate();
+  let aProviderCalls = 0;
+  const a = runExecutorOnce({
+    service: stallingService(aStalled.open, aResume.opened, () => panorama), // valid bytes this time
+    provider: () => ({ id: "openrouter", generate: async (r) => { aProviderCalls++; return paid(1, "a").generate(r); } }),
+  });
+  await aStalled.opened;
+  await expireLease(jobId);
+  const b = await runExecutorOnce({ service, provider: () => paid(0.1344, "gen-b") });
+  expect(b).toMatchObject({ status: "succeeded", jobId });
+  const objectsAfterB = [...objects.keys()].sort();
+  aResume.open();
+  expect(await a).toEqual({ status: "lost", jobId });
+  expect(aProviderCalls).toBe(0);
+  expect([...objects.keys()].sort()).toEqual(objectsAfterB);
+  const row = await jobRow(jobId);
+  expect(row).toMatchObject({ status: "succeeded", cost_status: "actual" });
+  expect(Number(row.actual_usd)).toBe(0.1344);
+});
+
+scenario("R1: if the lease lapses mid-generation, the original worker's late paid result is still stored with its exact cost", async () => {
+  const { jobId } = await queue({ model: realModel });
+  const outcome = await runExecutorOnce({
+    service,
+    provider: () => ({ id: "openrouter", generate: async (r) => {
+      await expireLease(jobId);
+      // Another scheduled run sweeps leases: dispatched work is never re-sent.
+      expect(await runExecutorOnce({ service, provider: () => paid(9, "never") })).toEqual({ status: "idle" });
+      expect(await jobRow(jobId)).toMatchObject({ status: "failed", cost_status: "unknown", error_code: "lease_expired_after_dispatch" });
+      return paid(0.131, "gen-late").generate(r);
+    } }),
+  });
+  expect(outcome).toMatchObject({ status: "succeeded", jobId });
+  const row = await jobRow(jobId);
+  expect(row).toMatchObject({ status: "succeeded", cost_status: "actual", error_code: null });
+  expect(Number(row.actual_usd)).toBe(0.131);
+});
+
+// Paints near-pure blue (with slight texture so it is not "blank"): every
+// synthetic original pixel has green ~127 at the horizon, so a vanished edit
+// cannot hide by coincidence.
+const marker: ImageProvider = {
+  id: "mock",
+  generate: async (request) => {
+    const s = request.outputPx, raw = Buffer.alloc(s * s * 3);
+    for (let i = 0; i < s * s; i++) { raw[i * 3] = 10; raw[i * 3 + 1] = 10; raw[i * 3 + 2] = 240 + (i % 8); }
+    return { bytes: await sharp(raw, { raw: { width: s, height: s, channels: 3 } }).png().toBuffer(), declaredType: "image/png", actualUsd: 0, requestId: "marker" };
+  },
+};
+
+scenario("R2: 27 disjoint applied edits all survive into the next edit", async () => {
+  const yawFor = (i: number) => -175 + i * 12.9;
+  const small = { strokes: [{ mode: "add", radius: 0.08, points: [[0.5, 0.5]] }], feather: 4 };
+  let variation: string | undefined;
+  let head: string | null = null;
+  const patchPaths: string[] = [];
+  for (let i = 0; i < 27; i++) {
+    const queued = await queue({ variation, base: head, camera: { yaw: yawFor(i), pitch: 0, fov: 30 }, mask: small });
+    variation = queued.variation;
+    const done = await runExecutorOnce({ service, provider: providerOf(marker) });
+    if (done.status !== "succeeded") throw new Error(JSON.stringify(done));
+    await actAs(db, op);
+    await db.query("select public.ai_apply_output($1,$2,$3)", [variation, done.outputId, i]);
+    await actAsDatabaseOwner(db);
+    head = done.outputId;
+    patchPaths.push(`${tenant}/${space}/ai/${queued.jobId}/patch.png`);
+  }
+  // The 28th edit must rebuild from the original plus all 27 patches.
+  const last = await queue({ variation, base: head, camera: { yaw: yawFor(27), pitch: 0, fov: 30 }, mask: small });
+  const downloaded: string[] = [];
+  const watching: ExecutorService = { ...service, download: async (path, limit) => { downloaded.push(path); return service.download(path, limit); } };
+  const final = await runExecutorOnce({ service: watching, provider: providerOf(marker) });
+  expect(final).toMatchObject({ status: "succeeded", jobId: last.jobId });
+  expect(downloaded.filter((p) => p.endsWith("/patch.png"))).toEqual(patchPaths);
+  // Every one of the 28 edited regions is visible in the final panorama.
+  const viewer = await sharp(objects.get(`${tenant}/${space}/ai/${last.jobId}/viewer.jpg`)!).raw().toBuffer({ resolveWithObject: true });
+  expect([viewer.info.width, viewer.info.height]).toEqual([W, H]);
+  const regionDiff = (yaw: number) => {
+    const cx = Math.floor(((((yaw / 360 + 0.5) % 1) + 1) % 1) * W), cy = H / 2;
+    let sum = 0, n = 0;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const i = ((cy + dy) * W + ((cx + dx + W) % W)) * 3;
+        for (let k = 0; k < 3; k++) sum += Math.abs(viewer.data[i + k] - panoramaRaw[i + k]);
+        n++;
+      }
+    return sum / n;
+  };
+  const diffs = Array.from({ length: 28 }, (_, i) => regionDiff(yawFor(i)));
+  for (const [i, d] of diffs.entries()) expect(d, `edit ${i} at yaw ${yawFor(i)}`).toBeGreaterThan(60);
+  // ...and an untouched direction still matches the original (JPEG tolerance).
+  expect(regionDiff(yawFor(0) - 6.45)).toBeLessThan(8);
+}, 600000);
+
+scenario("R3: a paid job on a mock-edited scene is refused before it can be claimed", async () => {
+  const first = await queue();
+  const done = await runExecutorOnce({ service, provider: providerOf(mockProvider) });
+  if (done.status !== "succeeded") throw new Error(JSON.stringify(done));
+  await actAs(db, op);
+  await db.query("select public.ai_apply_output($1,$2,0)", [first.variation, done.outputId]);
+  await expect(queue({ variation: first.variation, base: done.outputId, model: realModel })).rejects.toThrow(/cannot build on a mock/);
 });
