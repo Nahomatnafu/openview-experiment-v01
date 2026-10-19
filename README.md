@@ -23,10 +23,10 @@ Open http://localhost:3011. The production output is static in out/. No API keys
 ## Use
 
 1. Choose **Upload images** on the opening screen. Select one or multiple JPEG, PNG, or WebP equirectangular 360° photos. Add more later with **Add images**.
-2. Select a scene. Drag to look around, scroll or use the buttons to zoom.
+2. Imports keep the exact filename, including its extension. You can rename the scene; its original filename remains in the sidebar. Select a scene, drag to look around, and scroll or use the buttons to zoom.
 3. Choose **Connect a scene**, select its destination and floor-ring or wall-circle style, then **Choose hotspot position**. Tap a location in the panorama, or use **Place at center** for keyboard placement.
 4. Choose **Save connection**. Tap the ring to walk to the destination. Add a separate return link if you want to walk back.
-5. Click an existing connection in the sidebar to edit its destination, style, or position.
+5. Click an existing connection in the sidebar, or enable **Edit hotspots** and tap its white Kuula circle. Adjust **Circle size**, use the arrow buttons for fine positioning, or choose **Reposition hotspot** and tap a new position. Click **Save connection** to keep changes. **Done editing** restores normal navigation.
 
 There is no fixed image-count limit. Available browser storage and device memory determine capacity. Each image must be at most 50 MB and 80 megapixels, close to a 2:1 ratio. Ordinary perspective photos are not 360° panoramas. Imports run sequentially and report individual errors without discarding successful images.
 

@@ -64,9 +64,8 @@ export async function preparePhoto(
     return {
       scene: {
         id,
-        name:
-          file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") ||
-          "Untitled scene",
+        name: file.name || "Untitled scene",
+        originalFilename: file.name,
         order,
       },
       photo: {

@@ -1,6 +1,7 @@
 export interface Scene {
   id: string;
   name: string;
+  originalFilename?: string;
   order: number;
 }
 export interface Connection {
@@ -10,6 +11,7 @@ export interface Connection {
   yaw: number;
   pitch: number;
   surface: "floor" | "wall";
+  size?: number;
 }
 export interface Walkthrough {
   id: "walkthrough";
@@ -37,6 +39,16 @@ export const emptyWalkthrough = (): Walkthrough => ({
   scenes: [],
   connections: [],
 });
+export const DEFAULT_HOTSPOT_SIZE = 44;
+export function hotspotSize(connection: Connection) {
+  return connection.size ?? DEFAULT_HOTSPOT_SIZE;
+}
+export function nudgePosition(position: Position, yaw: number, pitch: number): Position {
+  return {
+    yaw: ((((position.yaw + yaw + 180) % 360) + 360) % 360) - 180,
+    pitch: Math.max(-90, Math.min(90, position.pitch + pitch)),
+  };
+}
 export function validateTour(tour: Walkthrough) {
   const ids = new Set(tour.scenes.map((s) => s.id));
   if (ids.size !== tour.scenes.length) throw new Error("Duplicate scene.");
@@ -57,6 +69,8 @@ export function validateTour(tour: Walkthrough) {
       throw new Error("Invalid hotspot position.");
     if (c.surface !== "floor" && c.surface !== "wall")
       throw new Error("Invalid hotspot style.");
+    if (c.size !== undefined && (!Number.isFinite(c.size) || c.size < 24 || c.size > 96))
+      throw new Error("Choose a hotspot size between 24 and 96 pixels.");
   }
 }
 export function withoutScene(tour: Walkthrough, id: string): Walkthrough {

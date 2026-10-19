@@ -526,3 +526,17 @@ a {
     transition: none !important;
   }
 }
+.source-filename, .scene-heading h1, .scene-label strong {
+  overflow-wrap: anywhere;
+}
+.source-filename { font-size: 12px; color: #b8c5ba; }
+.source-filename span { display: block; }
+.hotspot-nudge { display: flex; gap: 6px; }
+.hotspot-nudge button { min-width: 44px; min-height: 44px; }
+.connection-form input[type="range"] { width: 100%; min-height: 44px; padding: 0; accent-color: #d8fa76; }
+.viewer-footer .hotspot-edit-toggle { font-size: 12px; width: auto; padding: 8px 12px; }
+.hotspot-edit-toggle[aria-pressed="true"] { color: #d8fa76; border-color: #d8fa76; }
+@media (max-width: 760px) {
+  .viewer-footer { flex-wrap: wrap; padding: 10px 0; gap: 8px; }
+  .viewer-footer > span { flex: 1 1 130px; }
+}

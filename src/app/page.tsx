@@ -7,6 +7,9 @@ import { preparePhoto } from "@/lib/import";
 import { createId } from "@/lib/ids";
 import {
   withoutScene,
+  DEFAULT_HOTSPOT_SIZE,
+  hotspotSize,
+  nudgePosition,
   type Connection,
   type Photo,
   type Position,
@@ -17,6 +20,7 @@ type Draft = {
   id?: string;
   to: string;
   surface: "floor" | "wall";
+  size: number;
   position?: Position;
 };
 export default function Home() {
@@ -29,6 +33,7 @@ export default function Home() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [placing, setPlacing] = useState(false);
   const [panel, setPanel] = useState(true);
+  const [editingHotspots, setEditingHotspots] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const [imageUrls, setImageUrls] = useState<
@@ -170,6 +175,7 @@ export default function Home() {
       from: sceneId,
       to: draft.to,
       surface: draft.surface,
+      size: draft.size,
       ...draft.position,
     };
     void commit(
@@ -196,10 +202,18 @@ export default function Home() {
         from: sceneId,
         to: draft.to,
         surface: draft.surface,
+        size: draft.size,
         ...draft.position,
       },
     ];
   }, [tour, draft, sceneId]);
+  function editConnection(id: string) {
+    const link = tour?.connections.find((c) => c.id === id);
+    if (!link || busy || placing) return;
+    setDraft({ id: link.id, to: link.to, surface: link.surface,
+      size: hotspotSize(link), position: { yaw: link.yaw, pitch: link.pitch } });
+    setPanel(true);
+  }
   return (
     <div className="app">
       <header className="header">
@@ -376,6 +390,9 @@ export default function Home() {
                       <button disabled={busy}>Rename</button>
                     </div>
                   </form>
+                  {scene.originalFilename && (
+                    <p className="source-filename">Original file: <span>{scene.originalFilename}</span></p>
+                  )}
                   <div className="section-heading">
                     <h2>Connections</h2>
                     <span>{links.length}</span>
@@ -393,6 +410,7 @@ export default function Home() {
                             id: link.id,
                             to: link.to,
                             surface: link.surface,
+                            size: hotspotSize(link),
                             position: { yaw: link.yaw, pitch: link.pitch },
                           });
                           setPlacing(false);
@@ -431,6 +449,7 @@ export default function Home() {
                         setDraft({
                           to: scenes.find((s) => s.id !== sceneId)!.id,
                           surface: "floor",
+                          size: DEFAULT_HOTSPOT_SIZE,
                         })
                       }
                     >
@@ -474,9 +493,22 @@ export default function Home() {
                           })
                         }
                       >
-                        <option value="floor">Floor ring</option>
-                        <option value="wall">Wall circle</option>
+                        <option value="floor">Kuula circle · floor</option>
+                        <option value="wall">Kuula circle · wall</option>
                       </select>
+                      <label htmlFor="hotspot-size">Circle size · {draft.size}px</label>
+                      <input id="hotspot-size" type="range" min="24" max="96" step="2"
+                        value={draft.size} disabled={busy}
+                        onChange={(e) => setDraft({ ...draft, size: Number(e.target.value) })} />
+                      {draft.position && (
+                        <div className="hotspot-nudge" role="group" aria-label="Fine-tune hotspot position">
+                          {([["←", "Move hotspot left", -1, 0], ["→", "Move hotspot right", 1, 0],
+                            ["↑", "Move hotspot up", 0, 1], ["↓", "Move hotspot down", 0, -1]] as const).map(([text, label, yaw, pitch]) => (
+                            <button key={label} aria-label={label} disabled={busy || placing}
+                              onClick={() => setDraft({ ...draft, position: nudgePosition(draft.position!, yaw, pitch) })}>{text}</button>
+                          ))}
+                        </div>
+                      )}
                       <button
                         className="wide"
                         disabled={busy}
@@ -559,7 +591,7 @@ export default function Home() {
             <div className="scene-heading">
               <div>
                 <span className="eyebrow">
-                  {placing ? "Place your connection" : "Look around"}
+                  {placing ? "Place your connection" : editingHotspots ? "Tap a circle to edit" : "Look around"}
                 </span>
                 <h1>{scene?.name}</h1>
               </div>
@@ -579,6 +611,8 @@ export default function Home() {
                 connections={displayedConnections}
                 sceneId={sceneId}
                 placing={placing && !busy}
+                editing={editingHotspots}
+                onEdit={editConnection}
                 onNavigate={navigate}
                 onPlace={(position) => {
                   setDraft((d) => (d ? { ...d, position } : d));
@@ -592,6 +626,10 @@ export default function Home() {
                 Drag to look around · Scroll to zoom · Tap a ring to walk
               </span>
               <div>
+                <button className="hotspot-edit-toggle" aria-pressed={editingHotspots}
+                  disabled={busy || placing} onClick={() => setEditingHotspots(!editingHotspots)}>
+                  {editingHotspots ? "Done editing" : "Edit hotspots"}
+                </button>
                 <button
                   aria-label="Previous scene"
                   disabled={busy || placing || currentIndex <= 0}

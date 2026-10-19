@@ -302,3 +302,36 @@
 .viewer-tools {
   top: 22px;
 }
+/* The supplied Kuula marker: white outer ring, clear gap, white center. */
+.loci-marker.kuula {
+  --hotspot-size: 44px;
+  --hit-size: max(48px, calc(var(--hotspot-size) + 12px));
+  width: var(--hit-size);
+  height: var(--hit-size);
+  left: calc(var(--hit-size) / -2);
+  top: calc(var(--hit-size) / -2);
+  border-radius: 50%;
+}
+.loci-marker.kuula .loci-ring {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--hotspot-size);
+  height: var(--hotspot-size);
+  border: calc(var(--hotspot-size) * 0.113636) solid #fff;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.loci-marker.kuula .loci-ring::after {
+  content: "";
+  width: calc(var(--hotspot-size) / 2);
+  height: calc(var(--hotspot-size) / 2);
+  border-radius: 50%;
+  background: #fff;
+}
+.loci-marker.kuula:hover .loci-ring,
+.loci-marker.kuula:focus-visible .loci-ring {
+  background: transparent;
+  box-shadow: 0 0 0 4px #ffffff25;
+}

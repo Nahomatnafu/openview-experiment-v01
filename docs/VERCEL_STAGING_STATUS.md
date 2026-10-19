@@ -66,3 +66,8 @@ The owner requested originals and latest edits for physical-phone upload testing
 - Limitations: physical-phone import remains for owner testing. This is a protected fixture download page, not cloud tour storage, client share links or a new image-quality approval. The preview viewer source was not modified. No new application build, lint or unit test run was needed for this artifact-only export; deployment was built from existing prebuilt output.
 
 Downloads and the index live under ignored private-fixtures/vercel-preview/.vercel/output/static/downloads. Future app deployments must deliberately preserve or replace this owner-test page; it is not a committed application route.
+
+
+## Latest preview: single-image layout and authoring controls
+
+October 18, 2026: deployment dpl_A5Dsow8Cx6Zq2JjkKXASpbs45WhF replaces the static viewer with the tested codex/usquare-layout-hotspot-controls build. Exact imported filenames, retained source filename, supplied Kuula circle, saved circle sizes and tap-to-edit/reposition/nudge are now available at the same root URL. Previous downloads are retained. New single-panorama concept: https://openview-platform-preview.vercel.app/usquare-layout/ (1774 × 887, built-in image_gen; not Gemini/OpenRouter). See [verification and limitations](USQUARE_LAYOUT_AND_HOTSPOT_VERIFICATION.md). App remains local-only; client auth/cloud tour storage and hosted AI editor remain unconnected. All deployments remain Vercel-auth protected.

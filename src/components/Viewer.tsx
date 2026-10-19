@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Connection, Position, ViewScene } from "@/lib/model";
+import { hotspotSize } from "@/lib/model";
 import "./panorama.css";
 interface Engine {
   destroy(): void;
@@ -83,6 +84,8 @@ interface Props {
   connections: Connection[];
   sceneId: string;
   placing: boolean;
+  editing: boolean;
+  onEdit(id: string): void;
   onNavigate(id: string): void;
   onPlace(position: Position): void;
 }
@@ -261,9 +264,11 @@ export function Viewer(props: Props) {
           createTooltipFunc: (anchor: HTMLElement) => {
             const button = document.createElement("button");
             button.type = "button";
-            button.className = "loci-marker " + link.surface;
-            button.setAttribute("aria-label", "Walk to " + target.name);
-            button.title = "Walk to " + target.name;
+            button.className = "loci-marker kuula " + link.surface;
+            button.style.setProperty("--hotspot-size", hotspotSize(link) + "px");
+            const action = props.editing ? "Edit connection to " : "Walk to ";
+            button.setAttribute("aria-label", action + target.name);
+            button.title = action + target.name;
             const ring = document.createElement("span");
             ring.className = "loci-ring";
             ring.setAttribute("aria-hidden", "true");
@@ -280,8 +285,10 @@ export function Viewer(props: Props) {
               button.addEventListener(event, (e) => e.stopPropagation());
             button.addEventListener("click", (event) => {
               event.stopPropagation();
-              if (!callbacks.current.placing && viewer.isLoaded())
-                callbacks.current.onNavigate(link.to);
+              if (!callbacks.current.placing && viewer.isLoaded()) {
+                if (callbacks.current.editing) callbacks.current.onEdit(link.id);
+                else callbacks.current.onNavigate(link.to);
+              }
             });
             anchor.append(button);
           },
@@ -290,7 +297,7 @@ export function Viewer(props: Props) {
       );
       rendered.current.push({ id: link.id, scene: link.from });
     }
-  }, [props.connections, props.scenes, ready]);
+  }, [props.connections, props.scenes, props.editing, ready]);
   return (
     <div className={"loci-viewer" + (props.placing ? " placing" : "")}>
       <div

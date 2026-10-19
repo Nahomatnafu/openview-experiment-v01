@@ -1,5 +1,12 @@
 # OpenView v01
 
+## Assigned: single-image USquare layout and phone authoring polish
+
+October 18, 2026. Integration owner Codex; branch codex/usquare-layout-hotspot-controls.
+User requested one original-derived USquare bedroom using their B/O/T/P sketch before AI editor integration, exact imported filenames, the supplied white Kuula circle, and easier resizing/repositioning. Preserve all sources and existing tours. Add optional engine-independent original filename and connection size fields with legacy defaults; no indexed-key/schema or dependency changes. Keep Claude's account foundation untouched. Verify persistence, validation, build/typecheck/lint, Studio regression and hosted desktop/mobile controls. AI highlighter and prompt UI remain the next phase; no cloud auth/billing implementation in this slice.
+
+- Completed this slice: single-image concept preview and download, exact filenames plus retained source filename, supplied Kuula circle, live saved size slider, tap-to-edit and reposition/nudge controls. No AI highlighter/prompt integration yet. Build/typecheck/lint pass, app tests 9/9, Studio 19/19; hosted import/rename/reload, resize/reload, mobile reposition, navigation, protected downloads verified. See USQUARE_LAYOUT_AND_HOTSPOT_VERIFICATION.md for deployment, native image resolution and remaining quality/phone limitations.
+
 Integration owner: Codex. Branch: codex/openview-v01.
 
 Scope: independent private repository, existing Pannellum viewer and floor/wall movement hotspots, upload one or multiple panoramas, manually connect a walkthrough, local persistence. No memory/practice/AI features.
@@ -188,3 +195,4 @@ October 18, 2026. Integration owner: Codex; branch codex/phone-photo-downloads.
 - Complete: authenticated download page on the separate Vercel preview with eight 4096 × 2048 phone JPEGs (original derivatives and latest saved edits for both rooms), plus two full-quality ZIPs. Photos and generated artifacts remain Git-ignored; source files unchanged.
 - Verified: JPEG dimensions, archive counts, all four original source hashes, authenticated ZIP download/hash, mobile-width page and anonymous access denial via Vercel redirect. No new generation or spend.
 - Pending: owner imports extracted JPEGs on the physical phone. This does not add cloud syncing, published tour sharing or client login. See VERCEL_STAGING_STATUS.md for exact deployment and checks.
+
