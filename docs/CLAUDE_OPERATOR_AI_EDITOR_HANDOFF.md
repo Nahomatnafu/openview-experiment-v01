@@ -1,0 +1,31 @@
+# Operator AI editor — Claude handoff
+
+October 19, 2026. Reviewer: Codex. Hosted auth/private tours work and the owner confirmed phone viewing. Hosted AI is not implemented; local Studio experiments are references.
+
+## Prompt to paste into Claude Code
+
+```text
+Build OpenView's operator-only hosted AI editor on a NEW branch. Codex reviews/integrates later. First verify origin is https://github.com/Nahomatnafu/openview-experiment-v01.git and the checkout is clean; never reset existing work. Fetch origin and create codex/claude-operator-ai-editor from origin/codex/operator-ai-parallel-base. Do not start from the old login branch. Read AGENTS.md, README.md, docs/TASKS.md, docs/AI_EDITOR_PARALLEL_CONTRACT.md, this handoff, PRODUCTION_ARCHITECTURE_SUMMARY.md, PRODUCTION_LAUNCH_PLAN.md, CLOUD_TOURS_IMPLEMENTATION.md, CLAUDE_AUTH_INTEGRATION_REVIEW.md and the installed Next.js guides. Commit your scoped plan in docs/CLAUDE_OPERATOR_AI_EDITOR_RESULT.md before coding.
+
+Follow the ownership boundaries in AI_EDITOR_PARALLEL_CONTRACT.md. Codex owns the shared Viewer, CloudWorkspace, image-management pages, branding and CSS. Do not change those, existing auth/cloud/data contracts, dependencies/lockfile/config or existing migrations. Propose exact shared changes in your result doc first. Build an isolated /operator/spaces/[spaceId]/edit route, with optional sceneId query. Reuse existing auth helpers.
+
+Create a red selection brush with add/subtract, brush size, undo and clear. After selection show a small Photoshop-style floating prompt/Generate/Remove/Cancel/Deselect bar near it. On phones use a safe-area-aware bottom panel. Preserve selection and prompt on errors. Anchor the mask to image/projection coordinates, not screen pixels after camera movement; freeze the camera while brushing or reproject explicitly. An isolated perspective-crop editor using engine-independent yaw/pitch/FOV is acceptable; don't modify the shared panorama adapter. State limitations honestly.
+
+Add durable private jobs and draft variations; don't run a long synchronous Vercel generation request. Read the local Studio projection/mask/blending code and tests before reusing concepts. Edit perspective/cube projections, project back through feathered masks, preserve untouched pixels, handle seam wrap/poles and avoid pasted cutouts. Originals and generated native masters stay private and immutable. Keep scene IDs, exact source filenames and hotspots when deriving a variation. Never silently replace the original/active tour. Approval and publication are separate explicit audited actions. Cross-view consistency needs paired scene/reference instructions and human identity/geometry/seam review; don't claim it is solved automatically.
+
+Every sensitive route must require a strict verified session and authoritative database ai.generate permission, staff + aal2 + an active expiring tenant grant, plus space access. Client owner/editor/reviewer roles never gain AI powers. Recheck at dispatch/finalize and approval/publication; release.publish remains operator-only and review.approve follows existing grants. Origin/CSRF checks, bounded masks/files/prompts, no arbitrary URL fetching, private downloads, no shared caching. Any worker/finalizer secret must be narrowly scoped and never substitute for the caller's authorization. Never expose/log secrets or search other checkouts for credentials.
+
+Use a clearly labeled mock/disabled provider by default; no paid calls, emails, staging migrations or deployment. Supply a server-only OpenRouter adapter with extensible model configuration. Verify current model IDs, native resolutions/capabilities and prices in primary provider documentation, not guessed Nano Banana names. Compare identical input/mask/reference settings; show model, native quality and cost estimate before dispatch. Track estimated/reserved/actual/unknown charges separately, provider IDs, currency, idempotency and hard atomic budgets/concurrency limits. Unknown costs remain reserved for reconciliation. Cancellation distinguishes queued work from dispatched possibly billable work. Use real stages, never fake percentage timers. Validate outputs before private storage.
+
+Do not pretend work survives after a Vercel request ends. Provide an authenticated idempotent durable executor interface and document scheduler requirements; if none is configured, generation must be unavailable with a clear explanation. Mock outputs cannot be published as real images. Propose any new dependency or service for review rather than silently adding it.
+
+Preserve native masters and source bytes. Record dimensions/encoding and use the existing derivative quality rules. Flag output below the 4096x2048 2:1 viewing target and require explicit quality acceptance before publication; don't upscale or pad filesize to disguise missing detail. Never commit property photos, generated private media, keys, tokens or signed URLs.
+
+Tests must cover denied anonymous/client roles, missing MFA/grant, foreign-space attempts, revocation during a job, CSRF, budget races/idempotency/retries/cancellation/unknown costs, output validation, approval/publication separation, optimistic conflicts, projection/mask seams, original preservation and honest failures. Run typecheck, lint, app tests, Studio tests, database simulator and production build. Report exact results, skips and real-provider gaps; mocks are not evidence of real Supabase behavior.
+
+Push only your branch and open a DRAFT PR targeting codex/operator-ai-parallel-base. Do not merge or deploy. In docs/CLAUDE_OPERATOR_AI_EDITOR_RESULT.md record head SHA, changed paths, proposed shared-contract changes, exact env/migrations, how to exercise the mock UI, checks and limitations. Don't edit shared TASKS/README/status docs concurrently. End with a short Codex review handoff.
+```
+
+## Remaining owner/integration gates
+
+The owner's staging account is tenant owner only, not platform staff. Real operation requires reviewed staff provisioning, authenticator enrollment and explicit expiring tenant access. OpenRouter budget/model acceptance, durable execution, actual Supabase tests and human image-quality review remain gates. No new paid call is authorized by this implementation handoff.
