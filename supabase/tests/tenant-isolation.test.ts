@@ -835,7 +835,9 @@ describe("private media storage", () => {
   scenario("uploads require media.write in the space's own client", async () => {
     const insert = "insert into storage.objects (bucket_id, name) values ($1, $2)";
     await actAs(db, as(user.editorA));
-    expect(await affected(insert, ["tenant-media", `${tenantA}/${spaceA}/new.jpg`])).toBe(1);
+    const reservation = await db.query<{ original_path: string }>("select * from public.reserve_space_asset($1, $2, $3, $4)", [spaceA, "Exact_Upload.jpg", "image/jpeg", 100]);
+    expect(await affected(insert, ["tenant-media", reservation.rows[0].original_path])).toBe(1);
+    await expectFailure(db, insert, ["tenant-media", `${tenantA}/${spaceA}/unreserved.jpg`]);
     await expectFailure(db, insert, ["tenant-media", `${tenantA}/${spaceA2}/unassigned.jpg`]);
 
     await actAs(db, as(user.reviewerA));
@@ -1035,6 +1037,7 @@ describe("rollback", () => {
       inTransaction(db, async () => {
         await seed();
         await simulateStorageApiCleanup(db, "tenant-media");
+        for (const file of (await sqlFiles("rollback")).filter(f => f.name.includes("cloud_tours"))) await db.exec(file.sql);
         await db.exec(await rollbackFile("storage"));
         await db.exec(await rollbackFile("foundation"));
         expect(
