@@ -60,3 +60,7 @@ For a temporary read-only phone tour on the same Wi-Fi, run `npm run studio:phon
 ## Production completion roadmap
 
 Start with [the plain-English production summary](docs/PRODUCTION_ARCHITECTURE_SUMMARY.md), then [milestones and acceptance gates](docs/PRODUCTION_LAUNCH_PLAN.md). The [architecture](docs/PRODUCTION_ARCHITECTURE.md) and [business summary](docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) distinguish proposed production work from the local demo. The USquare nadir defect is an open quality blocker; passing software tests does not certify generated geometry.
+
+## Cloud tenant foundation (provisional, P1)
+
+Branch codex/claude-tenant-foundation adds Supabase migrations for client accounts, memberships, editor space assignments, invitations, operator access, append-only audit events, RLS and a private media bucket, plus server authorization helpers. Nothing in the running app uses them yet; the app remains a static export. Run `npm run test:db` for the database policy tests (PGlite with a simulated Supabase platform by default). Tenant isolation is **not verified on Supabase** until the same suite passes against a real disposable Supabase stack. See [docs/TENANT_FOUNDATION.md](docs/TENANT_FOUNDATION.md) for setup, rollback, limitations and remaining work, and `.env.example` for placeholder variables.
