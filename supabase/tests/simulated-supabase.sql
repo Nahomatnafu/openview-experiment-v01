@@ -16,6 +16,12 @@
 --   source PostgREST populates from a verified JWT. Tests set these claims
 --   directly; there is no signature check here.
 -- * storage.buckets / storage.objects with a subset of columns and RLS on.
+-- * Hosted Supabase's deletion guard: any direct DELETE statement on either
+--   storage table fails, even one that matches zero rows, with the provider's
+--   message. Only the Storage API removes objects and buckets. The simulator
+--   models the API's server-side removal with the setting
+--   openview_sim.storage_api; that name is a simulator invention, not the
+--   provider's mechanism, and nothing outside simulateStorageApiCleanup uses it.
 
 create role anon nologin noinherit;
 create role authenticated nologin noinherit;
@@ -76,3 +82,18 @@ create table storage.objects (
 alter table storage.buckets enable row level security;
 alter table storage.objects enable row level security;
 grant all on storage.buckets, storage.objects to anon, authenticated, service_role;
+
+create function storage.simulated_delete_guard() returns trigger language plpgsql as $$
+begin
+  if coalesce(current_setting('openview_sim.storage_api', true), '') <> 'on' then
+    raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.'
+      using errcode = '42501';
+  end if;
+  return null;
+end
+$$;
+
+create trigger simulated_delete_guard before delete on storage.objects
+  for each statement execute function storage.simulated_delete_guard();
+create trigger simulated_delete_guard before delete on storage.buckets
+  for each statement execute function storage.simulated_delete_guard();

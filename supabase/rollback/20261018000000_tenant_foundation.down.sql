@@ -5,6 +5,19 @@
 -- the two migration versions from supabase_migrations.schema_migrations if
 -- the Supabase CLI tracked them.
 
+-- Dropping app_private would cascade into the storage policies, so refuse
+-- until the storage rollback has run.
+do $$
+begin
+  if exists (select 1 from storage.buckets where id = 'tenant-media')
+     or exists (select 1 from pg_policies
+                where schemaname = 'storage' and policyname like 'openview_tenant_media%') then
+    raise exception 'tenant-media storage is still installed; run the storage rollback first'
+      using errcode = '55000';
+  end if;
+end
+$$;
+
 drop function if exists public.record_service_audit(uuid, text, text, text, jsonb);
 drop function if exists public.admin_revoke_operator_access(uuid);
 drop function if exists public.admin_grant_operator_access(uuid, uuid, text, interval);

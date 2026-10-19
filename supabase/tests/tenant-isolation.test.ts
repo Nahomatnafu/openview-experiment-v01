@@ -14,6 +14,8 @@ import {
   expectFailure,
   inTransaction,
   openTestDatabase,
+  simulateStorageApiCleanup,
+  testDatabaseMode,
   sqlFiles,
   type Actor,
   type TestDatabase,
@@ -743,17 +745,83 @@ describe("API role privileges", () => {
   });
 
   scenario("anonymous callers cannot execute any OpenView function", async () => {
+    const manifest = await openviewFunctionManifest();
+    const { openview, provider, unknown } = await classifyFunctions(manifest);
+    expect([...new Set(openview.map((f) => f.name))].sort()).toEqual(manifest);
+    expect(openview.filter((f) => f.anon).map((f) => f.signature)).toEqual([]);
+    expect(unknown.map((f) => f.signature)).toEqual([]);
+    if (provider.length)
+      console.info(`Provider helpers outside the OpenView scan: ${provider.map((f) => f.signature).join(", ")}`);
+  });
+
+  scenario("the function scan excludes only exact provider helpers and still reports unlisted functions", async () => {
+    const manifest = await openviewFunctionManifest();
     await actAsDatabaseOwner(db);
-    const executable = await values(`
-      select n.nspname || '.' || p.proname
-      from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname in ('public', 'app_private')
-        and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
-        and has_function_privilege('anon', p.oid, 'EXECUTE')`);
-    expect(executable).toEqual([]);
+    const present = await values<number>(
+      "select count(*)::int from pg_proc where oid = to_regprocedure('public.rls_auto_enable()')",
+    );
+    // Real projects created with automatic RLS already have this helper.
+    if (present[0] === 0)
+      await db.exec("create function public.rls_auto_enable() returns event_trigger language plpgsql as $$ begin end $$");
+    await db.exec(`
+      create function public.rls_auto_enable(p integer) returns integer language sql as $$ select p $$;
+      create function public.openview_unlisted_rpc() returns integer language sql as $$ select 1 $$;
+      create function app_private.unlisted_helper() returns integer language sql as $$ select 1 $$;`);
+
+    const { openview, provider, unknown } = await classifyFunctions(manifest);
+    expect(provider.map((f) => f.signature)).toEqual(["public.rls_auto_enable()"]);
+    expect(unknown.map((f) => f.signature)).toEqual([
+      "app_private.unlisted_helper()",
+      "public.openview_unlisted_rpc()",
+      "public.rls_auto_enable(p integer)",
+    ]);
+    expect(openview.filter((f) => f.anon)).toEqual([]);
   });
 });
+
+// R4: the OpenView function set is derived from the migration files, so a new
+// application function is scanned without editing a list. Every creation
+// statement must be schema-qualified and parsed, or the derivation fails.
+async function openviewFunctionManifest() {
+  const sql = (await sqlFiles("migrations")).map((f) => f.sql).join("\n");
+  const statements = sql.match(/\bcreate\s+(?:or\s+replace\s+)?(?:function|procedure)\b/gi) ?? [];
+  const names = [
+    ...sql.matchAll(/\bcreate\s+(?:or\s+replace\s+)?function\s+(public|app_private)\.([a-z_][a-z0-9_]*)\s*\(/gi),
+  ].map((m) => `${m[1]}.${m[2]}`.toLowerCase());
+  expect(names.length).toBe(statements.length);
+  expect(names.length).toBeGreaterThan(0);
+  return [...new Set(names)].sort();
+}
+
+// Supabase-owned helpers that may exist in public, matched by exact identity
+// and return type. They are reported, never revoked or altered by OpenView.
+const providerHelpers = [{ signature: "public.rls_auto_enable()", returns: "event_trigger" }];
+
+interface FunctionRow {
+  name: string;
+  signature: string;
+  returns: string;
+  anon: boolean;
+}
+
+async function classifyFunctions(manifest: string[]) {
+  await actAsDatabaseOwner(db);
+  const { rows } = await db.query<FunctionRow>(`
+    select n.nspname || '.' || p.proname as name,
+           n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signature,
+           format_type(p.prorettype, null) as returns,
+           has_function_privilege('anon', p.oid, 'EXECUTE') as anon
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'app_private')
+      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    order by 2`);
+  const isProvider = (f: FunctionRow) =>
+    providerHelpers.some((h) => h.signature === f.signature && h.returns === f.returns);
+  const openview = rows.filter((f) => manifest.includes(f.name));
+  const rest = rows.filter((f) => !manifest.includes(f.name));
+  return { openview, provider: rest.filter(isProvider), unknown: rest.filter((f) => !isProvider(f)) };
+}
 
 describe("private media storage", () => {
   scenario("the bucket is private and accepts only raster image types", async () => {
@@ -787,20 +855,62 @@ describe("private media storage", () => {
     await expectFailure(db, insert, ["some-other-bucket", `${tenantA}/${spaceA}/x.jpg`]);
   });
 
+  // Real Supabase rejects every direct DELETE on storage tables, even one that
+  // matches no rows; the simulator models that guard. Only that exact denial
+  // is accepted, and every original row must be unchanged afterward.
   scenario("clients cannot overwrite or delete stored media", async () => {
+    const before = await mediaRows();
     await actAs(db, as(user.ownerA));
     expect(await affected("update storage.objects set name = $1 where name = $2", [`${tenantA}/${spaceA}/moved.jpg`, objectA])).toBe(0);
-    expect(await affected("delete from storage.objects where name = $1", [objectA])).toBe(0);
-    await actAsDatabaseOwner(db);
-    expect(await values("select count(*)::int from storage.objects")).toEqual([3]);
+    expect(await affected("update storage.objects set metadata = '{}'::jsonb")).toBe(0);
+    for (const where of ["name = $1", "bucket_id = 'tenant-media' or name = $1", "false and name = $1"])
+      await expectFailure(db, `delete from storage.objects where ${where}`, [objectA], providerDeletionDenial);
+    expect(await mediaRows()).toEqual(before);
+    expect(before).toHaveLength(3);
   });
 
-  scenario("the storage rollback refuses to drop a bucket that still holds media", async () => {
+  scenario("no storage policy lets any API role update or delete objects", async () => {
     await actAsDatabaseOwner(db);
-    const [storageDown] = (await sqlFiles("rollback")).filter((f) => f.name.includes("storage"));
-    await expectExecFailure(db, storageDown.sql, /violates foreign key|still referenced/);
+    expect(
+      await values(`
+        select policyname || ':' || cmd from pg_policies
+        where schemaname = 'storage' and tablename = 'objects'
+          and cmd in ('UPDATE', 'DELETE', 'ALL')
+          and roles && array['public', 'anon', 'authenticated']::name[]`),
+    ).toEqual([]);
+    expect(
+      await values(
+        "select policyname || ':' || cmd || ':' || array_to_string(roles, ',') from pg_policies where schemaname = 'storage' and policyname like 'openview_tenant_media%' order by 1",
+      ),
+    ).toEqual(["openview_tenant_media_insert:INSERT:authenticated", "openview_tenant_media_select:SELECT:authenticated"]);
   });
+
+  // The Storage API deletes as the requesting user with the guard released,
+  // so row-level security must still deny it. Modelled only in the simulator;
+  // the real-API counterpart needs signed-in client sessions (still open).
+  it.skipIf(testDatabaseMode() === "real-supabase")(
+    "with the simulated Storage API deletion path, RLS still denies client deletes (simulator only)",
+    () =>
+      inTransaction(db, async () => {
+        await seed();
+        const before = await mediaRows();
+        await actAs(db, as(user.ownerA));
+        await db.query("select set_config('openview_sim.storage_api', 'on', true)");
+        expect(await affected("delete from storage.objects where bucket_id = 'tenant-media'")).toBe(0);
+        await actAs(db, as(user.outsider));
+        await db.query("select set_config('openview_sim.storage_api', 'on', true)");
+        expect(await affected("delete from storage.objects")).toBe(0);
+        expect(await mediaRows()).toEqual(before);
+      }),
+  );
 });
+
+const providerDeletionDenial = /Direct deletion from storage tables is not allowed\. Use the Storage API instead\./;
+
+async function mediaRows() {
+  await actAsDatabaseOwner(db);
+  return values("select to_jsonb(o)::text from storage.objects o where bucket_id = 'tenant-media' order by name");
+}
 
 // R1: the storage migration must not silently adopt an existing bucket.
 describe("storage bucket provisioning", () => {
@@ -874,19 +984,68 @@ describe("storage bucket provisioning", () => {
     ));
 });
 
+// R5: rollback never deletes storage rows directly. It refuses while media or
+// the bucket remain, and succeeds once cleanup went through the Storage API.
 describe("rollback", () => {
-  it("removes the foundation and a clean re-apply creates a private bucket", () =>
+  const rollbackFile = async (part: "storage" | "foundation") =>
+    (await sqlFiles("rollback")).find((f) => (part === "storage") === f.name.includes("storage"))!.sql;
+  const storageInstalled = () =>
+    values(
+      "select (select count(*)::int from pg_policies where schemaname = 'storage' and policyname like 'openview_tenant_media%') + (select count(*)::int from storage.buckets where id = 'tenant-media')",
+    );
+
+  it("rollback scripts never delete or truncate storage rows directly", async () => {
+    for (const file of await sqlFiles("rollback")) {
+      const code = file.sql.replace(/--.*$/gm, "");
+      expect(code).not.toMatch(/\b(delete\s+from|truncate)\s+(table\s+)?(only\s+)?storage\./i);
+    }
+  });
+
+  scenario("the storage rollback refuses, changing nothing, while the bucket holds media", async () => {
+    await actAsDatabaseOwner(db);
+    const before = await mediaRows();
+    await expectExecFailure(db, await rollbackFile("storage"), /tenant-media still holds 3 object\(s\); refusing to roll back/);
+    expect(await mediaRows()).toEqual(before);
+    expect(await storageInstalled()).toEqual([3]);
+  });
+
+  it("the storage rollback refuses while the empty bucket still exists", () =>
     inTransaction(db, async () => {
       await actAsDatabaseOwner(db);
-      const rollbacks = (await sqlFiles("rollback")).reverse();
-      for (const file of rollbacks) await db.exec(file.sql);
-      expect(
-        await values(
-          "select to_regclass('public.tenants') is null and to_regclass('public.space_assignments') is null and to_regnamespace('app_private') is null and not exists (select 1 from storage.buckets where id = 'tenant-media')",
-        ),
-      ).toEqual([true]);
-      for (const file of await sqlFiles("migrations")) await db.exec(file.sql);
-      expect(await values("select to_regclass('public.space_assignments') is not null")).toEqual([true]);
-      expect(await values("select public from storage.buckets where id = 'tenant-media'")).toEqual([false]);
+      expect(await values("select count(*)::int from storage.objects where bucket_id = 'tenant-media'")).toEqual([0]);
+      await expectExecFailure(db, await rollbackFile("storage"), /tenant-media still exists; refusing to roll back/);
+      expect(await storageInstalled()).toEqual([3]);
     }));
+
+  it("the foundation rollback refuses while tenant-media storage is installed", () =>
+    inTransaction(db, async () => {
+      await actAsDatabaseOwner(db);
+      await expectExecFailure(db, await rollbackFile("foundation"), /storage is still installed; run the storage rollback first/);
+      expect(await values("select to_regclass('public.tenants') is not null")).toEqual([true]);
+      expect(await storageInstalled()).toEqual([3]);
+    }));
+
+  // Needs the staging tenant-media bucket deleted through the Storage API, a
+  // committed, destructive step this suite does not take on a shared project.
+  // The API cleanup itself is exercised on a disposable bucket in
+  // storage-api.test.ts.
+  it.skipIf(testDatabaseMode() === "real-supabase")(
+    "after Storage API cleanup the rollback removes the foundation and a clean re-apply creates a private bucket (simulator only)",
+    () =>
+      inTransaction(db, async () => {
+        await seed();
+        await simulateStorageApiCleanup(db, "tenant-media");
+        await db.exec(await rollbackFile("storage"));
+        await db.exec(await rollbackFile("foundation"));
+        expect(
+          await values(
+            "select to_regclass('public.tenants') is null and to_regclass('public.space_assignments') is null and to_regnamespace('app_private') is null and not exists (select 1 from storage.buckets where id = 'tenant-media')",
+          ),
+        ).toEqual([true]);
+        expect(await storageInstalled()).toEqual([0]);
+        for (const file of await sqlFiles("migrations")) await db.exec(file.sql);
+        expect(await values("select to_regclass('public.space_assignments') is not null")).toEqual([true]);
+        expect(await values("select public from storage.buckets where id = 'tenant-media'")).toEqual([false]);
+      }),
+  );
 });

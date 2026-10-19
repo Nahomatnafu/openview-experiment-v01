@@ -78,17 +78,38 @@ Mutation check (development evidence only): reintroducing each original defect m
 
 Every original was restored after each run.
 
+## Real-Supabase compatibility fixes (revision 3)
+
+Codex applied both migrations unchanged to the isolated staging project openview-staging and ran the suite over verified TLS: 39 passed, 4 failed ([review R2](https://github.com/Nahomatnafu/openview-experiment-v01/blob/codex/commercial-launch-research/docs/CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md)). **No migration file changes in this revision**, so the installed staging schema stays current.
+
+| Finding | Change | Evidence |
+| --- | --- | --- |
+| **R4** The anonymous-execute scan flagged Supabase's `public.rls_auto_enable` (event trigger, created by automatic RLS) | The OpenView function manifest is now derived from the migration files. Every `create function` statement must be schema-qualified and parsed, or the derivation fails. Every manifest function must exist and be denied to anon. Every other function in `public` or `app_private` fails the test. The one exception is an exact provider-helper identity: `public.rls_auto_enable()` returning `event_trigger`. Provider helpers are reported, never revoked or altered. | A regression test adds that helper (or uses the real one), plus three fixtures: an impostor overload `rls_auto_enable(integer)`, an unlisted public RPC and an unlisted `app_private` function. The helper is excluded and all three are still reported. Mutations caught: an unqualified function in a migration, and an anon grant on an OpenView RPC. |
+| **R5** Hosted Supabase rejects every direct DELETE on storage tables | The storage rollback no longer deletes anything. It refuses, changing nothing, while `tenant-media` holds objects or still exists, then drops the two policies and the path function. The foundation rollback refuses while storage is still installed, because dropping `app_private` would otherwise cascade into the storage policies. Cleanup goes through the Storage API in [scripts/supabase/storage-cleanup.mjs](../scripts/supabase/storage-cleanup.mjs). The simulator now models the provider's statement-level deletion guard. | The client immutability test accepts only the provider's exact denial, including for a delete that matches zero rows, and asserts every object row is byte-for-byte unchanged. A catalog test proves no update or delete policy exists for anon, authenticated or public. The rollback refuses with media present and with an empty bucket, and the foundation rollback refuses before the storage rollback. A static test rejects any `delete from`/`truncate` on storage in the rollback scripts. Mutations caught: a reintroduced direct delete, a removed rollback guard, and a client delete policy. |
+
+Mode-specific coverage, reported as skipped where it does not run:
+
+- **Simulator only (2 tests):**
+  - RLS still denies client deletes on the simulated Storage API path, where the guard is released.
+  - The full rollback succeeds after simulated API cleanup, and a clean re-apply creates a private bucket.
+  - On real Supabase, the first needs signed-in client sessions. The second would mean deleting the shared staging bucket, a committed and destructive step the suite does not take.
+- **Real Storage API only (2 tests, [storage-api.test.ts](../supabase/tests/storage-api.test.ts)):**
+  - `tenant-media` reads back private with its limits.
+  - On a randomly named disposable bucket: an SVG upload is refused, deleting the bucket with content is refused, and after `emptyBucket` the bucket is deleted.
+  - The server key is used only for bucket administration, never in place of a client.
+
 ## Verification status
 
 | Check | Status |
 | --- | --- |
 | Migration SQL executes on PostgreSQL 18.3 (PGlite 0.5.8) | Passed |
-| 43 database policy tests under `SET ROLE anon` / `authenticated` / `service_role` | Passed on PGlite with **simulated** Supabase auth and storage |
+| 49 database policy tests under `SET ROLE anon` / `authenticated` / `service_role` (revision 3) | 49 passed on PGlite with **simulated** Supabase auth and storage; 2 Storage API tests skipped (not configured) |
 | Regression mutations for R1–R3 and editor scope | Passed (table above) |
-| Rollback removes everything; clean re-apply creates a private bucket | Passed in PGlite, inside a rolled-back transaction |
-| Same suite against a disposable real Supabase database | **Not run: blocked** |
-| Supabase's real default grants on sequences and functions (R3) | **Not verified**; only the shim models them |
-| Storage API behaviour (public-bucket bypass for R1, upload/download, signed URL expiry) | **Not tested** |
+| Rollback refuses while media or the bucket remain; succeeds after (simulated) API cleanup; clean re-apply creates a private bucket | Passed in PGlite, inside a rolled-back transaction |
+| Same suite against real Supabase (staging, revision 2 head 00c893a, run by Codex) | 39 passed / 4 failed (R4/R5). **Revision 3 not yet rerun on real Supabase.** |
+| Supabase's real default grants on sequences and functions (R3) | Passed on staging in Codex's run |
+| Storage API cleanup on a disposable bucket (storage-api.test.ts) | Written; **not yet run** (needs owner-configured keys) |
+| Signed-in client Storage behaviour (upload/download per space, signed URL expiry, public-bucket bypass) | **Not tested** |
 | PostgREST JWT verification, GoTrue sign-in and MFA | **Not tested** |
 | Next.js session handling | **Not implemented** (static export) |
 
@@ -99,6 +120,7 @@ What PGlite simulates ([simulated-supabase.sql](../supabase/tests/simulated-supa
 - a three-column `auth.users`
 - `auth.uid()` / `auth.jwt()` reading `request.jwt.claims`
 - minimal `storage.buckets` / `storage.objects` tables
+- the provider's rejection of direct DELETE on storage tables (a simulator-only setting models the Storage API's own removal path)
 
 Tests set claims directly, including `aal`; no token signature is checked. This is development evidence about the SQL. It is not proof that the Supabase stack isolates tenants, and it does not complete P1.
 
@@ -125,11 +147,17 @@ These steps against a disposable real Supabase stack are documented but **not ye
    OPENVIEW_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npm run test:db
    ```
    Non-local hosts are refused unless `OPENVIEW_TEST_DATABASE_ALLOW_REMOTE=1` is set deliberately. Every test is rolled back.
+   Hosted projects need deliberate settings, kept in ignored local files and never on the command line:
+   - `OPENVIEW_TEST_DATABASE_ALLOW_REMOTE=1`
+   - `OPENVIEW_TEST_DATABASE_CA_FILE`, the provider's CA certificate. TLS is always verified; `sslrootcert` in the URL also works. A remote host without a CA is refused.
+   - optionally `OPENVIEW_TEST_SUPABASE_URL` and `OPENVIEW_TEST_SUPABASE_SECRET_KEY`, for storage-api.test.ts
+
+   Example: `node --env-file=.env.staging.local node_modules/vitest/vitest.mjs run --config vitest.db.config.mts`. This is a new local-only environment contract to coordinate with Codex.
 5. Record exact results. Expected adjustments to watch for, all unverified:
    - seeding `auth.users` with three columns
    - inserting fixture rows into `storage.objects` as `postgres`
    - dropping and recreating storage policies in the R1 tests
-   - hosted Supabase rejecting direct DELETE on storage tables (affects the rollback test and script)
+   - hosted Supabase rejecting direct DELETE on storage tables (confirmed by Codex's staging run; fixed in revision 3)
 6. Inspect the real defaults to confirm the R3 privilege scans: `has_sequence_privilege`, `has_function_privilege` and `has_table_privilege` for anon, authenticated and service_role.
 7. Through the Supabase client and Storage API, with two signed-in users per client:
    - sign-in, MFA `aal2` and invitation acceptance
@@ -170,11 +198,15 @@ Membership triggers record the row changes. Recovering a client with no reachabl
 **Rollback** is manual and destructive, for disposable or staging databases only:
 
 1. Export `audit_events` and tenant data.
-2. Back up and empty `tenant-media` through the Storage API.
-3. Run [the storage rollback](../supabase/rollback/20261018000100_tenant_media_storage.down.sql), then [the foundation rollback](../supabase/rollback/20261018000000_tenant_foundation.down.sql).
-4. Remove both versions from `supabase_migrations.schema_migrations`.
+2. Back up every `tenant-media` object.
+3. Empty and delete the bucket through the Storage API. Never use direct SQL DELETE, which hosted Supabase rejects:
+   ```sh
+   node --env-file=.env.local scripts/supabase/storage-cleanup.mjs --bucket tenant-media --confirm tenant-media --delete-bucket
+   ```
+4. Run [the storage rollback](../supabase/rollback/20261018000100_tenant_media_storage.down.sql), then [the foundation rollback](../supabase/rollback/20261018000000_tenant_foundation.down.sql). Each refuses, changing nothing, if run too early. The storage rollback refuses while the bucket holds objects or still exists. The foundation rollback refuses while storage is installed.
+5. If the CLI tracked them, remove both versions from migration history with `supabase migration repair --status reverted <version>`.
 
-The storage rollback fails while the bucket holds objects.
+**Migration history on openview-staging.** Codex applied both migrations by direct SQL, so the Supabase CLI history is empty there. Before any `supabase db push`, run `supabase migration list` against the linked project. If history is still empty, run `supabase migration repair --status applied 20261018000000 20261018000100`, then confirm with `supabase migration list`. Never `db reset` or re-apply. Compare the recorded file hashes in Codex's ignored provenance record first. Revision 3 does not change either migration file. This step is documented, not run.
 
 ## Server-runtime migration (remaining P1 work)
 
@@ -190,7 +222,7 @@ The app is `output: "export"` and is served from `out/` by scripts/serve.mjs. Th
 ## Remaining P1 work and known limitations
 
 - **Session and sign-in work:** server-runtime migration and Supabase SSR sessions; sign-in, MFA and invitation UI; transactional email for invitation tokens; rate limiting.
-- **Real-Supabase verification:** the suite on real Supabase, plus the Storage API and end-to-end auth tests above.
+- **Real-Supabase verification:** rerun revision 3 on staging, run storage-api.test.ts with owner-configured keys, then run signed-in Auth/PostgREST/Storage tests for two synthetic clients.
 - **Environment and data:** a staging project, a backup/restore drill, and authenticated seeding of Room 101/USquare.
 - **Demoted editors:** demoting an editor to reviewer leaves their assignments inert, and re-promotion restores them. Decide whether demotion should clear assignments.
 - **Reviewers** read every space in their client. The architecture's "own preview" was read as tenant-wide; confirm.

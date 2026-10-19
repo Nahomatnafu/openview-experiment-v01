@@ -9,8 +9,10 @@ import { fileURLToPath } from "node:url";
 //   actual migration files. Development evidence only.
 // * OPENVIEW_TEST_DATABASE_URL set: a disposable real Supabase database (for
 //   example `supabase start` + `supabase db reset`, port 54322). Migrations must
-//   already be applied by the Supabase CLI; nothing is simulated except the
-//   JWT claims PostgREST would normally set from a verified token.
+//   already be applied; nothing is simulated except the JWT claims PostgREST
+//   would normally set from a verified token. A remote host additionally
+//   needs OPENVIEW_TEST_DATABASE_ALLOW_REMOTE=1 and the provider's CA
+//   certificate in OPENVIEW_TEST_DATABASE_CA_FILE.
 //
 // Every test runs inside a transaction that is rolled back, so no fixture data
 // remains. Only the session user (the database owner) seeds and inspects
@@ -37,6 +39,11 @@ export async function sqlFiles(folder: "migrations" | "rollback") {
   return Promise.all(
     names.map(async (name) => ({ name, sql: await readFile(path.join(dir, name), "utf8") })),
   );
+}
+
+// Known before any connection opens, so tests can declare mode-specific skips.
+export function testDatabaseMode(): TestDatabase["mode"] {
+  return process.env.OPENVIEW_TEST_DATABASE_URL ? "real-supabase" : "pglite-simulated-supabase";
 }
 
 export async function openTestDatabase(): Promise<TestDatabase> {
@@ -69,16 +76,29 @@ async function openPglite(): Promise<TestDatabase> {
 }
 
 async function openRealSupabase(url: string): Promise<TestDatabase> {
-  const host = new URL(url).hostname;
-  if (
-    !["localhost", "127.0.0.1", "::1"].includes(host) &&
-    process.env.OPENVIEW_TEST_DATABASE_ALLOW_REMOTE !== "1"
-  )
+  const parsed = new URL(url);
+  const host = parsed.hostname.replace(/^\[|\]$/g, "");
+  const local = ["localhost", "127.0.0.1", "::1"].includes(host);
+  if (!local && process.env.OPENVIEW_TEST_DATABASE_ALLOW_REMOTE !== "1")
     throw new Error(
       "Refusing a non-local test database. Use a disposable environment and set OPENVIEW_TEST_DATABASE_ALLOW_REMOTE=1 deliberately.",
     );
+  // Remote databases require TLS verified against the provider's CA
+  // certificate (OPENVIEW_TEST_DATABASE_CA_FILE, or sslrootcert in the URL).
+  // Connection settings are passed explicitly so URL ssl parameters cannot
+  // override verification.
+  const caFile = process.env.OPENVIEW_TEST_DATABASE_CA_FILE || parsed.searchParams.get("sslrootcert");
+  if (!local && !caFile)
+    throw new Error("Remote test databases require OPENVIEW_TEST_DATABASE_CA_FILE (the provider's CA certificate).");
   const { default: pg } = await import("pg");
-  const client = new pg.Client({ connectionString: url });
+  const client = new pg.Client({
+    host,
+    port: parsed.port ? Number(parsed.port) : 5432,
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: decodeURIComponent(parsed.pathname.slice(1)) || "postgres",
+    ssl: caFile ? { ca: await readFile(caFile, "utf8"), rejectUnauthorized: true, servername: host } : false,
+  });
   await client.connect();
   const applied = await client.query(
     "select to_regclass('public.tenants') is not null as ready",
@@ -98,6 +118,20 @@ async function openRealSupabase(url: string): Promise<TestDatabase> {
     },
     close: () => client.end(),
   };
+}
+
+// Removes rows the way the Storage API would after the provider's deletion
+// guard admits it. PGLITE SIMULATOR ONLY: real Supabase rejects direct DELETE
+// on storage tables, and real cleanup must call the Storage API instead
+// (scripts/supabase/storage-cleanup.mjs, exercised by storage-api.test.ts).
+export async function simulateStorageApiCleanup(db: TestDatabase, bucket: string) {
+  if (db.mode !== "pglite-simulated-supabase")
+    throw new Error("Direct storage deletion is simulator-only; use the Storage API on real Supabase.");
+  await actAsDatabaseOwner(db);
+  await db.query("select set_config('openview_sim.storage_api', 'on', true)");
+  await db.query("delete from storage.objects where bucket_id = $1", [bucket]);
+  await db.query("delete from storage.buckets where id = $1", [bucket]);
+  await db.query("select set_config('openview_sim.storage_api', '', true)");
 }
 
 export type Actor =
