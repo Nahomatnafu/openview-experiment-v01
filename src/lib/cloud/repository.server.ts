@@ -53,7 +53,7 @@ export class CloudRepository {
             const code = String(data?.code ?? data?.statusCode ?? '');
             if (response.status === 401)
                 throw new CloudError(401, 'unauthenticated', 'Sign in again.');
-            if (code === '40001')
+            if ((code === 'PT409' || code === '40001'))
                 throw new CloudError(409, 'stale_revision', 'This tour changed. Reload before saving.');
             if (code === '42501' || response.status === 403)
                 throw new CloudError(403, 'not_allowed', 'You do not have access to this.');
@@ -84,7 +84,15 @@ export class CloudRepository {
                 throw new CloudError(409, 'incomplete_asset', 'A tour image is incomplete. Reload or retry its upload.');
             assets[a.id] = { id: a.id, filename: a.original_filename, width: a.width, height: a.height, belowTargetResolution: (a.width ?? 0) < 4096, image: await this.signRead(a.viewer_path), thumbnail: await this.signRead(a.thumbnail_path) };
         }
-        return { space, revision: saved?.revision ?? 0, ...document, assets, viewLinksExpireAt: Date.now() + 300000 };
+        const [canUpload, canEdit, readyAssets] = await Promise.all([
+            this.request('/rest/v1/rpc/has_space_permission', 'POST', { p_space: id, p_permission: 'media.write' }),
+            this.request('/rest/v1/rpc/has_space_permission', 'POST', { p_space: id, p_permission: 'hotspot.write' }),
+            this.request('/rest/v1/space_assets?space_id=eq.' + id + '&status=eq.ready&select=id,original_filename,width,height&order=created_at.asc'),
+        ]);
+        const linked = new Set(document.scenes.map(s => s.assetId));
+        const unlinkedAssets = readyAssets.filter((a: { id: string }) => !linked.has(a.id));
+        return { space, revision: saved?.revision ?? 0, ...document, assets, unlinkedAssets,
+            permissions: { canUpload: canUpload === true, canEdit: canEdit === true }, viewLinksExpireAt: Date.now() + 300000 };
     }
     async saveTour(spaceId: string, revision: unknown, document: unknown) { return this.request('/rest/v1/rpc/save_space_tour', 'POST', { p_space: requireUuid(spaceId), p_expected_revision: requireRevision(revision), p_document: validateCloudTour(document) }); }
     async reserveUpload(spaceId: string, value: unknown) {

@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // Server runtime (no static export): sign-in, sessions and cloud routes need
 // per-request cookies, Server Actions and route handlers.
-const authPaths = ["/login", "/auth/:path*", "/accept-invite", "/account/:path*", "/account", "/operator/:path*", "/operator"];
+const authPaths = ["/login", "/auth/:path*", "/accept-invite", "/account/:path*", "/account", "/operator/:path*", "/operator", "/spaces", "/spaces/:path*", "/api/spaces/:path*"];
 
 const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),

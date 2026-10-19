@@ -59,6 +59,8 @@ export async function getVerifiedIdentity(
 export async function getVerifiedRequestSession(
   request?: Request,
 ): Promise<VerifiedRequestSession | null> {
-  const identity = await getVerifiedIdentity(request);
+  // Cloud/API callers must also reject server-revoked sessions. Signature
+  // validity alone can outlive logout until the access token expires.
+  const identity = await getVerifiedIdentity(request, { strict: true });
   return identity ? toRequestSession(identity) : null;
 }

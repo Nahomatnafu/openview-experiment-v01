@@ -376,6 +376,7 @@ describe("redirect and CSRF helpers", () => {
     expect(isSameOriginMutation(req({ host: "app.test", "sec-fetch-site": "same-origin" }))).toBe(true);
     expect(isSameOriginMutation(req({ host: "internal", "x-forwarded-host": "app.test", origin: "https://app.test" }))).toBe(true);
     expect(isSameOriginMutation(req({ host: "app.test", origin: "https://app.test.evil.test" }))).toBe(false);
+    expect(isSameOriginMutation(req({ host: "app.test", origin: "http://app.test" }))).toBe(false);
     expect(isSameOriginMutation(req({ host: "app.test", origin: "null" }))).toBe(false);
     expect(isSameOriginMutation(req({ host: "app.test", "sec-fetch-site": "same-site" }))).toBe(false);
     expect(isSameOriginMutation(req({ host: "app.test" }))).toBe(false);

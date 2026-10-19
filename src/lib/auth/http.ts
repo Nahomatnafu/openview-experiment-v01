@@ -30,7 +30,9 @@ export function isSameOriginMutation(request: Request): boolean {
   if (origin) {
     if (origin === "null") return false;
     try {
-      return new URL(origin).host === host;
+      const parsed = new URL(origin);
+      const protocol = new URL(request.url).protocol;
+      return parsed.origin === protocol + '//' + host;
     } catch {
       return false;
     }

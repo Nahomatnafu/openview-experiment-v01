@@ -46,3 +46,12 @@ scenario('reviewers and unassigned editors cannot write tour documents', async (
     await expectFailure(db, "select public.save_space_tour($1,0,$2)", [target, { scenes: [], connections: [] }]);
 } });
 scenario('cloud rollback refuses to discard asset metadata', async () => { await reserve(); await actAsDatabaseOwner(db); const rollback = (await sqlFiles('rollback')).find(f => f.name.includes('cloud_tours'))!; await expectExecFailure(db, rollback.sql, /Cloud tour data remains/); expect((await db.query('select id from public.space_assets')).rows).toHaveLength(1); });
+
+scenario('stale saves use an HTTP conflict code instead of a retryable serialization failure', async () => {
+    const asset = await ready();
+    await actAs(db, { sub: owner });
+    await db.query('select public.save_space_tour($1,0,$2)', [space, graph(asset)]);
+    await db.exec('savepoint conflict_response');
+    await expect(db.query('select public.save_space_tour($1,0,$2)', [space, graph(asset)])).rejects.toMatchObject({ code: 'PT409' });
+    await db.exec('rollback to savepoint conflict_response');
+});

@@ -177,6 +177,22 @@ describe("verified request sessions", () => {
     expect(await verifyCookieSession(snapshot.adapter(), fake.config())).not.toBeNull();
     expect(await verifyCookieSession(snapshot.adapter(), fake.config(), { strict: true })).toBeNull();
   });
+
+  it("the cloud API bridge refuses replayed cookies after provider revocation", async () => {
+    const jar = await signedInJar(alice, "alice-password-1");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", fake.url);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", PUBLISHABLE_KEY);
+    vi.stubGlobal("fetch", fake.fetch);
+    try {
+      const request = new Request("https://app.test/api/spaces", { headers: { cookie: jar.header() } });
+      expect((await getVerifiedRequestSession(request))?.userId).toBe(alice.id);
+      for (const value of fake.sessions.values()) value.revoked = true;
+      expect(await getVerifiedRequestSession(request)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe("proxy session refresh", () => {
