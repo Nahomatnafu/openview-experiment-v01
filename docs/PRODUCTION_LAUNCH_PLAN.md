@@ -1,6 +1,6 @@
 # OpenView: completion and controlled launch plan
 
-> Current progress, October 19: see [what works today and our next steps](PROJECT_STATUS_SUMMARY.md). Reviewed login, private original uploads and cloud scene/hotspot saving are now connected and tested against actual Supabase on the protected Vercel preview. Owner email delivery, physical-phone acceptance and broader release gates remain. The roadmap below describes the broader planned product; its original snapshot is historical.
+> Current progress, October 19: see [what works today and our next steps](PROJECT_STATUS_SUMMARY.md). Reviewed login, private original uploads and cloud scene/hotspot saving are connected and tested against actual Supabase on the protected Vercel preview. Owner invitation and recovery emails were delivered, both flows completed and owner access is active. Physical-phone acceptance and broader release gates remain. The roadmap below describes the broader planned product; its original snapshot is historical.
 
 > Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
 
