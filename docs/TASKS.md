@@ -155,3 +155,13 @@ October 18, 2026. Integration owner Codex; branch codex/confirmed-editor-sales-t
 - Separated local versus outside-city cash examples, initial editor labor versus provider charges, subscription value versus travel receipts and first-year versus renewal work. Ten $628 accounts remain an analytical scenario, not an extension of the approved first-five pilot offer.
 - Added 20+ apartment portfolio sales direction, custom quotes and account-versus-apartment capacity: ten accounts with twenty distinct shoots require 73 h 20 min on site at 22 minutes/unit, before travel. No portfolio price or volume discount invented.
 - Validation: arithmetic, local Markdown links, policy consistency and git whitespace. No app/schema/dependency/lockfile changes; runtime tests are not rerun for documentation-only work. No paid generation, account setup, public price update, contract execution or payout.
+
+## First-year outreach, hosted spaces and owner contribution estimate
+
+October 18, 2026. Integration owner Codex; branch codex/year-one-sales-forecast. Documentation-only analysis requested by owner.
+
+- Scope: official-source outbound benchmarks; conditional 10/30/60-account scenarios; account/package/hosted-space distinctions; annual prepaid versus monthly cash; sales/editor/API/platform costs; owner contribution and production capacity.
+- Preserve confirmed prices, first-five-only $628 pilot, 20% recurring subscription commission, $25–50 initial editor scope and $100 outside-Mankato travel. Do not invent portfolio prices, contact prospects or present a future storage target as a tested production capacity.
+- Planned verification: reproducible arithmetic, cited sources, local Markdown links and git whitespace. No runtime changes or paid tests.
+
+- Completed YEAR_ONE_SALES_AND_OWNER_EARNINGS.md with dated primary sources, explicit assumed funnel, 16/48/96-space examples, full fee/support allowances and separate owner-pay limitations. Added links from the field-cost model and review inbox. Validation: transaction-rounded calculations, package counts, funnel arithmetic, local relative links and git whitespace; runtime tests not rerun for documentation-only work.

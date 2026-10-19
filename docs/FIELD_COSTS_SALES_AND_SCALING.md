@@ -112,3 +112,7 @@ To move from photographer to manager over one to three years: log complete Minne
 Regional photographers need only assigned-space upload access, no cross-client photos, AI keys, billing or publish powers. Review contracts, delivery rights, insurance, worker status and appropriate local requirements before engagement. Worker classification depends on the actual relationship, not friendship or the contractor label. [IRS guidance](https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-defined).
 
 Track contracts/collections, source/referral, commission payable, covered apartments/layouts, original/edited view counts, visits, photographer/editor cost, AI calls, rework, turnaround, support, retained tours and contribution by account/cohort. No new question is needed about the three answered policies. Remaining measurements are actual round-trip travel, API/retry costs, production capacity, portfolio-specific deliverables and retention.
+
+## First-year outreach forecast
+
+See [first-year sales, hosted spaces and owner contribution](YEAR_ONE_SALES_AND_OWNER_EARNINGS.md) for a separate 10/30/60-account mixed-package model. It uses standard annual prices except the first five Apartment pilots, adds source-backed outreach context and distinguishes owner contribution from gross receipts. Its mix, conversions and AI/hosting budgets are assumptions; it does not replace the confirmed operating policies above or invent portfolio pricing.

@@ -36,3 +36,7 @@ The PR's [foundation/setup document](https://github.com/Nahomatnafu/openview-exp
 ## How to record decisions later
 
 Reply using the decision IDs in OWNER_DECISIONS_PENDING.md, or describe the change naturally. We will update the decision record with your actual answer and date; silence does not count as approval. Existing prices and customer agreements stay governed by what was actually promised until changes are approved and implemented.
+
+## First-year sales and owner income
+
+- [Outreach, hosted spaces and owner contribution](YEAR_ONE_SALES_AND_OWNER_EARNINGS.md): benchmark-informed 10/30/60-client scenarios, package mix, fees/reserves, annual versus monthly cash, and storage/traffic sizing. The 20–40-account planning target is judgment, not a forecast or guaranteed demand.
