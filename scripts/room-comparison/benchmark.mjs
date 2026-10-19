@@ -6,14 +6,17 @@ import sharp from 'sharp';
 import {camera,extract,reproject,quadTransform} from './projection.mjs';
 import {sample,inPolygon} from '../room101-ai/geometry.mjs';
 import {buildMask,maskWeight} from '../room101-ai/mask.mjs';
-import {reserveBatch,dispatch,settle} from './budget.mjs';
+import {reserveBatch,dispatch,settle,reserveRecovery,committed} from './budget.mjs';
+
+sharp.cache({memory:16,files:2,items:16});
+sharp.concurrency(1);
 
 const directory=path.resolve(process.argv[2]??'private-fixtures/room-model-comparison');
 const manifest=JSON.parse(await fs.readFile(path.join(directory,'manifest.json'),'utf8'));
 const read=name=>fs.readFile(path.join(directory,name));
 const write=async(name,data)=>{const dest=path.join(directory,name),tmp=dest+'.tmp';await fs.writeFile(tmp,typeof data==='string'||Buffer.isBuffer(data)?data:JSON.stringify(data,null,2));await fs.rename(tmp,dest);};
 const raw=bytes=>sharp(bytes).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true});
-const modelSpecs=[{name:'openai',id:'openai/gpt-image-2.5-sunburst',options:{quality:'high'}},{name:'gemini',id:'google/gemini-nano-banana-2.1',options:{resolution:'2K'}}];
+const modelSpecs=[{name:'openai',id:'openai/gpt-image-2.5-sunburst',options:{quality:'high'}},{name:'gemini',id:'google/gemini-nano-banana-2.1',options:{resolution:'2K',provider:{only:['google-ai-studio'],allow_fallbacks:false}}}];
 const sides=['Right','Left'];
 const art=await raw(await read('art-reference.png'));
 async function source(side){const v=manifest.views[side],bytes=await fs.readFile(v.source);if(createHash('sha256').update(bytes).digest('hex')!==v.sourceHash)throw Error('Original hash changed');return raw(bytes);}
@@ -49,15 +52,28 @@ if(!process.argv.includes('--paid')){
  await read('deterministic-proof.json');
  const lock=await fs.open(path.join(directory,'paid.lock'),'wx');
  try{
-  try{await fs.access(path.join(directory,'ledger.json'));throw Error('Benchmark ledger already exists: no automatic paid retry');}catch(e){if(e.code!=='ENOENT')throw e;}
+  const resuming=process.argv.includes('--resume');
+  if(!resuming)try{await fs.access(path.join(directory,'ledger.json'));throw Error('Benchmark ledger already exists: no automatic paid retry');}catch(e){if(e.code!=='ENOENT')throw e;}
   const key=process.env.OPENROUTER_API_KEY;if(!key)throw Error('Set OPENROUTER_API_KEY privately in the command environment');
   // Reservations are application-side conservative holds, not a provider-enforced
   // token cap. Only one image per call; no paid retry or extra candidates.
-  const ledger=reserveBatch(5,modelSpecs.flatMap(m=>sides.map(side=>({id:m.name+'-'+side,reserve:1.25}))));
-  await write('ledger.json',ledger);const outputs={};
-  for(const m of modelSpecs){outputs[m.name]={model:m.id,settings:m.options,views:{}};let first;
+  const ledger=resuming?JSON.parse(await read('ledger.json')):reserveBatch(5,modelSpecs.flatMap(m=>sides.map(side=>({id:m.name+'-'+side,reserve:1.25}))));
+  if(ledger.cap!==5)throw Error('Original allowance must remain five dollars');
+  let resumePlan;
+  if(resuming){resumePlan=JSON.parse(await read('resume-plan.json'));if(resumePlan.cap!==5)throw Error('Recovery cap mismatch');reserveRecovery(ledger,resumePlan.requests,resumePlan.reason);}
+  await write('ledger.json',ledger);const outputs=resuming?JSON.parse(await read('results.json')).outputs:{};
+  const activeModels=modelSpecs.map(m=>({...m,...resumePlan?.modelOverrides?.[m.name]}));
+  for(const m of activeModels){outputs[m.name]??={model:m.id,settings:m.options,views:{}};let first;
    for(const side of sides){
-    const id=m.name+'-'+side,v=manifest.views[side],cropBytes=await read(v.crop),other=side==='Right'?'Left':'Right';
+    const originalId=m.name+'-'+side;
+    const id=resumePlan?.replacements?.[originalId]??originalId;
+    const entry=ledger.requests.find(r=>r.id===id);
+    if(entry?.state==='settled'){
+      if(!outputs[m.name].views[side])throw Error('Paid output needs local recovery; do not regenerate');
+      first??=await read(id+'-generated.png');continue;
+    }
+    if(entry?.state!=='reserved')throw Error('No fresh reserved request for '+id);
+    const v=manifest.views[side],cropBytes=await read(v.crop),other=side==='Right'?'Left':'Right';
     const guide=await raw(cropBytes),mask=buildMask({polygon:v.polygon,strokes:[],feather:4},1024);
     for(let y=0;y<guide.info.height;y++)for(let x=0;x<guide.info.width;x++){if(!inPolygon((x+.5)/guide.info.width,(y+.5)/guide.info.height,v.polygon))continue;const i=(y*guide.info.width+x)*3;for(let k=0;k<3;k++)guide.data[i+k]=Math.round(guide.data[i+k]*.6+(k===0?255:25)*.4);}
     const guideBytes=await sharp(guide.data,{raw:guide.info}).png().toBuffer();
@@ -68,15 +84,19 @@ if(!process.argv.includes('--paid')){
     await write(id+'-request-metadata.json',{model:m.id,prompt,options:m.options,referenceHashes:refs.map(b=>createHash('sha256').update(b).digest('hex')),sourceHash:v.sourceHash,maskHash:createHash('sha256').update(mask.binary).digest('hex')});
     dispatch(ledger,id);await write('ledger.json',ledger);const started=Date.now();let response;
     try{response=await fetch('https://openrouter.ai/api/v1/images',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(240000)});}catch{try{settle(ledger,id,undefined);}finally{await write('ledger.json',ledger);}throw Error('Request outcome unknown; stopped without retry');}
-    const body=await response.json();
+    let body;
+    try{body=await response.json();}catch{try{settle(ledger,id,undefined);}finally{await write('ledger.json',ledger);}throw Error('Unreadable response; unknown cost retained');}
+    // Persist the response before interpreting accounting or decoding/compositing
+    // so a crash or provider-specific response cannot lose a charged image.
+    await write(id+'-provider-response.json',body);
+    await write(id+'-provider-metadata.json',{status:response.status,usage:body.usage,error:body.error,elapsedMs:Date.now()-started,requestId:body.id});
     try{settle(ledger,id,body.usage?.cost);}finally{await write('ledger.json',ledger);}
-    await write(id+'-provider-metadata.json',{status:response.status,usage:body.usage,elapsedMs:Date.now()-started,requestId:body.id});
     if(!response.ok || !body.data?.[0]?.b64_json)throw Error('Provider did not return an image; stopped without retry');
     const bytes=Buffer.from(body.data[0].b64_json,'base64');if(bytes.length>40000000)throw Error('Unexpected image size');
     const meta=await sharp(bytes).metadata();if(!['png','jpeg','webp'].includes(meta.format)||meta.width*meta.height>16000000)throw Error('Unexpected image format/dimensions');
     await write(id+'-generated.png',await sharp(bytes).png().toBuffer());first??=bytes;
-    outputs[m.name].views[side]={...await composite(side,m.name,bytes),cost:body.usage.cost,elapsedMs:Date.now()-started};await write('results.json',{at:new Date().toISOString(),spent:ledger.spent,outputs});
-    console.log(JSON.stringify({id,cost:body.usage.cost,spent:ledger.spent,native:[meta.width,meta.height],completed:true}));
+    outputs[m.name].views[side]={...await composite(side,m.name,bytes),requestId:id,cost:body.usage.cost,elapsedMs:Date.now()-started};await write('results.json',{at:new Date().toISOString(),spent:ledger.spent,committedIncludingUnknown:committed(ledger),outputs});
+    console.log(JSON.stringify({id,cost:body.usage.cost,spent:ledger.spent,committedIncludingUnknown:committed(ledger),native:[meta.width,meta.height],completed:true}));
    }
   }
  }finally{await lock.close();await fs.rm(path.join(directory,'paid.lock'));}

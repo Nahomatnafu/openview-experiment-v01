@@ -1,5 +1,7 @@
 # Room comparison checkpoint
 
+**Update: the local comparison is now complete. Read [the results and integration notes](ROOM_MODEL_COMPARISON_RESULTS.md).** Both viewpoints exist for OpenAI and the explicitly labeled Gemini Nano Banana 2 alternative. Confirmed cost $0.408936; retained unknown holds $3, combined below the $5 cap. All required checks passed after continuation. Hosted room editing remains separate and unimplemented on this branch. The following records the earlier interruption for audit history, not the current completion status.
+
 October 19, 2026. Work in progress on `codex/room-model-comparison`, separate from Claude's operator editor and deployed viewer correction (draft PR #7). No shared cloud/auth/schema/dependency/lockfile changes.
 
 Additive room planning snapshots only a room's viewpoints and rejects ambiguous assignments, stale revisions/hashes, incomplete candidates, cross-room outputs and incompatible master dimensions. It does not authorize, persist or publish anything and is not connected to hosted UI.
