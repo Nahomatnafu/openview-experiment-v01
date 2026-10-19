@@ -13,4 +13,12 @@ No authorization, schema, shared data model, dependencies, lockfile, panorama co
 - Synthetic checks contain empty spaces and no property photos; they do not grant another user access to the owner's tenant. Cleanup removes only that client/its empty spaces, preserving audit history.
 - UI screenshot and fixture credentials stay in ignored local review artifacts. No new test dependency or implementation-mirroring unit test was added for this reversible UI change.
 
-Hosted build, protection, preservation and cleanup results will be appended after the candidate passes. The owner clicked the original USquare link on the phone; both-image/hotspot/fullscreen/rotation acceptance remains a separate device check.
+## Hosted result
+
+Application commit **25b59c0**, deployment **dpl_349UM5NdpwyfZ1fKEpYVmKhKArdh**, passed the remote Linux build and was promoted to `https://openview-platform-preview.vercel.app`. Hosted browser sign-in, saved-card visibility with the creation form collapsed, and Open tour navigation to the correct space all passed with the isolated synthetic client.
+
+Anonymous candidate requests to login, spaces, downloads and the layout each redirected to Vercel Authentication. The download page still resolves original links under `/downloads/`, and the existing bedroom-layout page remains present. Source-upload deduplication uploaded 4.3 KB of changes; the staged private artifacts were retained and are not in Git.
+
+The synthetic client and all its empty test spaces were removed through scoped database/Auth cleanup. It held no Storage objects or property photos; audit history was retained. A fresh owner check confirmed confirmed email, configured password, owner membership, accepted invitation, **two ready assets/two scenes/one connection** unchanged. This cleanup is separate from the older disabled image-uploader identity described in RESEND_STAGING_SETUP.md; that older identity remains blocked with no memberships while its Storage ownership is resolved.
+
+Draft PR #5 targets the integration branch; no PR was merged. The owner clicked the original USquare link on the phone; both-image/hotspot/fullscreen/rotation acceptance remains a separate device check, not a pass implied by this UI fix.
