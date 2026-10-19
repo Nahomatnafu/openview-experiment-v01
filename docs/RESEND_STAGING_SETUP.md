@@ -1,6 +1,6 @@
 # OpenView staging email setup
 
-October 19, 2026. Owner selected Resend's Free plan for invitation and password-reset delivery. The owner account recipient is recorded in ignored local setup configuration, not application source. No provider account, API key, DNS record, SMTP configuration or email delivery is claimed complete by this document.
+October 19, 2026. Owner selected Resend's Free plan for invitation and password-reset delivery and completed account signup/sign-in directly. The owner account recipient is recorded in ignored local setup configuration, not application source. A pending sending-domain record now exists in Resend. No API key, published DNS record, SMTP configuration or email delivery is claimed complete by this document.
 
 ## Plain-English setup
 
@@ -26,6 +26,22 @@ Free currently includes **3,000 transactional emails/month, up to 100/day**. Thi
 | Redirect allow-list | Existing protected preview origin only |
 
 The key belongs in Supabase's SMTP configuration; this authentication path does not need a Resend secret in the browser or a new application dependency. [Resend's Supabase SMTP instructions](https://resend.com/docs/send-with-supabase-smtp), [SMTP security settings](https://resend.com/docs/send-with-smtp).
+
+## Actual DNS records prepared for owner review
+
+Resend created pending domain `auth.openviewhomes.com` in us-east-1, ID `bcc90b33-2b19-4ade-8717-e0f524106f08`. Its dashboard generated the following records on October 19. These are public DNS values, not API secrets. The authoritative nameservers resolve to `dns1.registrar-servers.com` and `dns2.registrar-servers.com`; Resend's provider link opens Namecheap's Advanced DNS for this domain.
+
+Enter hosts relative to **openviewhomes.com**, not relative to the auth subdomain. Compare existing records first; do not replace any conflict silently. TTL is Automatic.
+
+| Type | Host | Value |
+| --- | --- | --- |
+| TXT | `resend._domainkey.auth` | `p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDQ3D58pscYM/mSAcH6zBkJagO038UnIAcMXi9p9mxFdPtyKV9JDcT1Ek+Itz5WyethF53uQKzvWhJ86gKeIaKwytyn7z/mbkO6VbEcdHgao2ZW5exNqJzqdblowLxGzUe5jlKshBF5qnimcFNJ+Dcm46mYGdEYMBQnHqfSGi5LBwIDAQAB` |
+| CNAME | `rsend.auth` | `rsend.forge.rmta.net` |
+| CNAME | `send.auth` | `send.forge.rmta.net` |
+
+The actual provider now supplies CNAMEs for its sending setup; use these exact dashboard values rather than substituting older generic MX/SPF examples. Receiving remains disabled. The optional `_dmarc` suggestion has **not** been applied: first inspect existing policy and determine the correct subdomain scope. No website A/CNAME, root MX or existing business-email record is part of this proposed change.
+
+At handoff: Namecheap sign-in is required, the three additions are not saved, and the domain is not verified. Review the records again in Resend immediately before publication. Disable click/open tracking for authentication mail if the provider permits it; this has not yet been verified.
 
 ## Templates prepared for review
 

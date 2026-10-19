@@ -1,5 +1,7 @@
 # OpenView — Vercel preview and next integration steps
 
+> Latest, October 19: reviewed login and private cloud tours are connected and promoted on the same protected preview. Application commit **453a3f1f640b97514312eac6b018a7dafa2b08f0**, deployment **dpl_ENRjbswvLTKiD8mNJ2jJpkJePqmN**. Remote Linux build and hosted sign-in/original uploads/hotspot save-reload-navigation passed. Downloads and the USquare layout were preserved, including a base-path repair for download links. All-deployment authentication remains enabled. See [integration evidence and remaining gates](CLAUDE_AUTH_INTEGRATION_REVIEW.md) and [current owner summary](PROJECT_STATUS_SUMMARY.md). Earlier sections are historical; no GitHub PR merge or public launch occurred. Owner invitation/recovery delivery awaits [Resend setup](RESEND_STAGING_SETUP.md).
+
 October 18, 2026. [Latest Claude review](CLAUDE_TENANT_FOUNDATION_REVIEW_R3.md) · [Production roadmap](PRODUCTION_LAUNCH_PLAN.md).
 
 ## What you can open now

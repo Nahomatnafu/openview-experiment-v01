@@ -1,5 +1,7 @@
 # Cloud tours implementation — Codex
 
+**Integration update, October 19:** the initial slice described below has since been connected to reviewed sessions, tested against actual Supabase and deployed to the protected Vercel preview. Read [CLAUDE_AUTH_INTEGRATION_REVIEW.md](CLAUDE_AUTH_INTEGRATION_REVIEW.md) for current evidence, the additive PT409 repair and remaining onboarding/launch gates. The original slice status below is historical, not the current deployment status.
+
 October 19, 2026. Branch codex/cloud-tours, based on shared ef4fe56. Scope recorded before implementation: tenant/space-owned immutable asset reservations and verified image metadata, private direct upload flow, optimistic revision tour documents using existing filenames/Kuula properties, framework-independent repositories/handlers while Claude owns runtime/auth. New migration 20261019000000_cloud_tours.sql; no edits to the two reviewed foundation migrations, auth/config/dependencies/lockfile. The insert Storage policy will be tightened to unexpired reserved original paths; adapt its focused regression to reserve the allowed upload rather than allowing arbitrary new paths. No cloud DDL/deployment/paid generation until local review/tests pass.
 
 ## Plain-English status
