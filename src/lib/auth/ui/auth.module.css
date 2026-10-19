@@ -149,3 +149,12 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+/* Same brand hierarchy as the tour workspace and marketing site. */
+.page { background:#0e1b24; }
+.card { max-width:560px;gap:22px;padding:28px;border:1px solid #ffffff1c;border-top:2px solid #e8a33d;border-radius:14px;background:#13232e; }
+.card h1 { font-size:32px;letter-spacing:-.7px; }
+.card h2 { font-size:21px; }
+.primary { background:#e8a33d;color:#152430; }
+.link { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #ffffff30;border-radius:8px;color:#f6f8f9;font-size:14px;font-weight:600; }
+.lead,.meta { color:#b9c7d1; }
+@media(max-width:600px) { .page { padding:22px 14px; }.card { padding:22px 18px; }.card h1 { font-size:28px; } }

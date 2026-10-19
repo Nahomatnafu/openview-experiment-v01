@@ -1,0 +1,9 @@
+import Link from 'next/link';
+
+/** Same authored mark as openviewhomes.com's source; never an uploaded SVG. */
+export function Brand({ href = '/spaces' }: { href?: string }) {
+    return <Link href={href} className="openview-brand" aria-label="OpenView home">
+        <svg viewBox="0 0 33 33" aria-hidden="true" focusable="false"><path d="M28,0H5C2.24,0,0,2.24,0,5v23c0,2.76,2.24,5,5,5h23c2.76,0,5-2.24,5-5V5c0-2.76-2.24-5-5-5ZM29,17c-6.63,0-12,5.37-12,12h-1c0-6.63-5.37-12-12-12v-1c6.63,0,12-5.37,12-12h1c0,6.63,5.37,12,12,12v1Z" fill="currentColor" /></svg>
+        <span>OpenView<small>THE PLATFORM</small></span>
+    </Link>;
+}

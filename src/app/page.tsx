@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Viewer } from "@/components/Viewer";
+import { Brand } from '@/components/Brand';
 import { database, loadTour, saveTour } from "@/lib/storage";
 import { preparePhoto } from "@/lib/import";
 import { createId } from "@/lib/ids";
@@ -217,10 +218,7 @@ export default function Home() {
   return (
     <div className="app">
       <header className="header">
-        <Link className="brand" href="/" aria-label="OpenView home">
-          <span className="brand-icon">◉</span>OpenView
-          <span className="version">v01</span>
-        </Link>
+        <Brand href="/" />
         <div className="header-actions">
           <Link href="/spaces">Cloud spaces</Link>
           <span className="save-status" role="status">
@@ -310,7 +308,7 @@ export default function Home() {
             disabled={busy}
             onClick={() => input.current?.click()}
           >
-            {busy ? "Preparing your images…" : "↑ Upload images"}
+            {busy ? "Preparing your images…" : "Upload images"}
           </button>
           <p className="upload-hint">
             Choose one or multiple panoramas · JPG, PNG, WebP · 2:1
@@ -503,8 +501,8 @@ export default function Home() {
                         onChange={(e) => setDraft({ ...draft, size: Number(e.target.value) })} />
                       {draft.position && (
                         <div className="hotspot-nudge" role="group" aria-label="Fine-tune hotspot position">
-                          {([["←", "Move hotspot left", -1, 0], ["→", "Move hotspot right", 1, 0],
-                            ["↑", "Move hotspot up", 0, 1], ["↓", "Move hotspot down", 0, -1]] as const).map(([text, label, yaw, pitch]) => (
+                          {([["Left", "Move hotspot left", -1, 0], ["Right", "Move hotspot right", 1, 0],
+                            ["Up", "Move hotspot up", 0, 1], ["Down", "Move hotspot down", 0, -1]] as const).map(([text, label, yaw, pitch]) => (
                             <button key={label} aria-label={label} disabled={busy || placing}
                               onClick={() => setDraft({ ...draft, position: nudgePosition(draft.position!, yaw, pitch) })}>{text}</button>
                           ))}
@@ -636,7 +634,7 @@ export default function Home() {
                   disabled={busy || placing || currentIndex <= 0}
                   onClick={() => navigate(scenes[currentIndex - 1].id)}
                 >
-                  ←
+                  Previous
                 </button>
                 <button
                   aria-label="Next scene"
@@ -645,7 +643,7 @@ export default function Home() {
                   }
                   onClick={() => navigate(scenes[currentIndex + 1].id)}
                 >
-                  →
+                  Next
                 </button>
               </div>
             </footer>
