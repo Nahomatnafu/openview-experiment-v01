@@ -1,5 +1,7 @@
 # Room 101 model comparison
 
+The later [table-and-chairs comparison](FURNITURE_MODEL_COMPARISON_RESULTS.md) tests a larger change across both viewpoints and retains failed Gemini attempts. Its charges are added to the same aggregate $5 ledger; the artwork figures below describe the earlier experiment.
+
 October 19, 2026. Local owner experiment complete; neither candidate is published to the cloud tour. Browser preview: **http://localhost:3021** while `node scripts/room-comparison/preview-server.mjs` is running on this computer. Private prepared images are required and remain Git-ignored.
 
 ## Quick review
