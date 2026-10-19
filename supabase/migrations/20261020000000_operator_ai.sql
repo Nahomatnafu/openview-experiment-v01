@@ -554,7 +554,7 @@ end $$;
 
 create or replace function public.ai_claim_job(p_job uuid, p_lease_seconds integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare j app_private.ai_jobs; o app_private.ai_outputs; a public.space_assets; refs jsonb;
+declare j app_private.ai_jobs; a public.space_assets; refs jsonb; chain_json jsonb;
 begin
   perform app_private.ai_require_service();
   if p_lease_seconds is null or p_lease_seconds not between 30 and 900 then
@@ -590,7 +590,21 @@ begin
   update app_private.ai_jobs set status = 'claimed', stage = 'preparing', stage_at = now(), attempts = attempts + 1,
     lease_expires_at = now() + make_interval(secs => p_lease_seconds) where id = j.id returning * into j;
   select * into a from public.space_assets where id = j.source_asset_id;
-  if j.base_output_id is not null then select * into o from app_private.ai_outputs where id = j.base_output_id; end if;
+  -- The current version is original + every earlier patch, oldest first.
+  with recursive chain(id, base, depth) as (
+    select o2.id, o2.base_output_id, 1 from app_private.ai_outputs o2 where o2.id = j.base_output_id
+    union all
+    select o2.id, o2.base_output_id, c.depth + 1 from app_private.ai_outputs o2 join chain c on o2.id = c.base where c.depth < 25
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('id', o2.id, 'patchPath', o2.patch_path, 'patchX', o2.patch_x,
+      'patchY', o2.patch_y, 'patchWidth', o2.patch_width, 'patchHeight', o2.patch_height,
+      'equirectWidth', o2.equirect_width, 'equirectHeight', o2.equirect_height) order by c.depth desc), '[]')
+    into chain_json
+    from chain c join app_private.ai_outputs o2 on o2.id = c.id
+    where o2.tenant_id = j.tenant_id and o2.space_id = j.space_id and o2.scene_id = j.scene_id
+      and o2.source_asset_id = j.source_asset_id;
+  if j.base_output_id is not null and jsonb_array_length(chain_json) = 0 then
+    raise exception 'Base result missing' using errcode = '22023'; end if;
   select coalesce(jsonb_agg(jsonb_build_object('sceneId', r.scene_id, 'originalPath', sa.original_path,
       'viewerPath', sa.viewer_path)), '[]')
     into refs
@@ -603,9 +617,7 @@ begin
     'job', app_private.ai_job_json(j) || jsonb_build_object('mask', j.mask),
     'source', jsonb_build_object('assetId', a.id, 'originalPath', a.original_path, 'contentType', a.content_type,
       'width', a.width, 'height', a.height, 'sha256', a.sha256, 'originalFilename', a.original_filename),
-    'baseOutput', case when o.id is null then null else jsonb_build_object('id', o.id, 'patchPath', o.patch_path,
-      'patchX', o.patch_x, 'patchY', o.patch_y, 'patchWidth', o.patch_width, 'patchHeight', o.patch_height,
-      'baseOutputId', o.base_output_id) end,
+    'basePatches', chain_json,
     'references', refs);
 end $$;
 
@@ -646,15 +658,17 @@ begin
   return jsonb_build_object('job', app_private.ai_job_json(j), 'dispatch', true);
 end $$;
 
--- Read by the worker before storing results, to discard cancelled work.
+-- Read by the worker before storing results, so cancelled or no-longer
+-- authorized work is discarded without writing any object.
 create or replace function public.ai_job_status(p_job uuid)
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare j app_private.ai_jobs;
 begin
   perform app_private.ai_require_service();
   select * into j from app_private.ai_jobs where id = p_job;
   if not found then raise exception 'Unknown job' using errcode = '22023'; end if;
-  return app_private.ai_job_json(j);
+  return app_private.ai_job_json(j) || jsonb_build_object('authorized',
+    app_private.ai_actor_can_generate(j.created_by, j.tenant_id, j.space_id));
 end $$;
 
 create or replace function public.ai_complete_job(p_job uuid, p_output jsonb, p_actual_usd numeric, p_provider_request_id text)
