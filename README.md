@@ -64,3 +64,7 @@ Start with [the plain-English production summary](docs/PRODUCTION_ARCHITECTURE_S
 For later owner review, start with [the review inbox](docs/REVIEW_INBOX.md), which links all summaries and the [unanswered decision list](docs/OWNER_DECISIONS_PENDING.md).
 
 The hosted product brand is **OpenView the Platform**, under openviewhomes.com. Supabase Auth and Stripe are selected. See the [revised apartment business summary](docs/BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) and [recorded owner decisions/setup inputs](docs/OWNER_DECISIONS_PENDING.md).
+
+## Hosted test preview
+
+The separate authentication-protected Vercel viewer is https://openview-platform-preview.vercel.app. It is currently the static browser-storage prototype, not the complete hosted AI platform. See [current deployment and next steps](docs/VERCEL_STAGING_STATUS.md) and [Claude revision 2 review](docs/CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md). The existing marketing domain remains unchanged.

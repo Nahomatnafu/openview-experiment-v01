@@ -1,0 +1,54 @@
+# OpenView — Vercel preview and next integration steps
+
+October 18, 2026. [Latest Claude review](CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md) · [Production roadmap](PRODUCTION_LAUNCH_PLAN.md).
+
+## What you can open now
+
+- **Hosted viewer:** https://openview-platform-preview.vercel.app — a separate Vercel test project protected by Vercel Authentication on all deployments. It requires your Vercel sign-in. It does not change openviewhomes.com.
+- **Saved AI experiments:** http://localhost:3013 — existing loopback-only operator Studio, including the saved blue-wall/no-cabinet Room 101 variation, red selections/brush and both viewpoints. No new paid generation was run. It still requires this computer/process and is not the cloud app.
+- **Supabase staging:** https://supabase.com/dashboard/project/dytqhyolnsvpfeqscfuz — owner-created Free project openview-staging, us-west-2, Healthy. This is a new isolated test database, despite its default branch being labeled PRODUCTION by the provider.
+
+## What exists and what is still being connected
+
+| Capability | Current state |
+| --- | --- |
+| Import multiple 2:1 panoramas, 360 view, rename, add/edit connections | Working browser prototype; verified on the Vercel test URL |
+| Durable local save/reload | IndexedDB in this browser/origin; verified on Vercel |
+| Responsive viewer | 390 × 844 browser check passed; physical iOS/Android/cellular tests still required |
+| Object proposals, red brush, prompts, both-view edits, saved variations/cost ledger | Existing local Room 101 Studio; not deployed or connected to cloud accounts |
+| Client accounts, assignments, database permissions/audit | Claude's revised foundation; development tests pass; real Supabase SQL run: 39 passed / 4 failed (R4/R5 compatibility fixes pending) |
+| Client login, invitation/MFA/session UI | Not built/connected yet |
+| Cloud photo uploads, scenes/hotspot saves, cross-device access | Not built/connected yet |
+| Durable AI jobs, multi-space editor and exact-version approval/publish | Planned; local disk jobs are not a hosted job system |
+| Client-facing share/embed/QR and Stripe | Planned, not configured as live features |
+
+Do not mistake Vercel's outer preview login for OpenView's own client login or tenant isolation. A separate phone/browser has no copies of the locally imported photos yet. It can load the viewer and import its own photos; cross-device data is a later cloud-storage acceptance check.
+
+## Exact preview deployment and checks
+
+Project: openview-platform-preview, in the owner's existing Vercel team. Deployment ID dpl_DTWXGytzaD75rCRB19Epq5uEUJX3. Built from reviewed head **00c893ae593a4316140a39d04c5e79c924b51229**. Vercel marked this first deployment production inside the separate test project and assigned its stable vercel.app alias; it is not the public OpenView launch or an update to the existing marketing project.
+
+Only the built static output was uploaded: 37 files, 1,162,859 bytes. No property image files, raw originals, AI masters, prompts, ledger, SQL, source credentials, database passwords or local fixture catalogs were deployed. Local Vercel metadata/staging artifact live under ignored private-fixtures/vercel-preview; no Git integration is connected yet. Future app deployments should use reviewed source/CI after the server-runtime slice.
+
+Protection was configured before deployment as ssoProtection.deploymentType=all and independently re-read afterward. An anonymous HTTP request redirects to Vercel authentication (302); authenticated browser access renders OpenView. Auth checks are not equivalent to a full penetration test. The output adds noindex/nofollow, nosniff and no-referrer headers.
+
+Browser verification: imported the two 4096-pixel original Room 101 viewer copies into browser-only storage; renamed Right/Left; added test links in both directions; saved, navigated through a hotspot and reloaded; then switched scenes at 390 × 844. Test hotspot centers are illustrative, not photographer-approved navigation positions. No property photos were added to server hosting by this test. Screenshots remain private/local. The tested build is the earlier simple viewer, whose UI still needs unifying with the newer Studio and supplied Kuula marker.
+
+## The next build order
+
+1. **Finish the foundation's real-platform gate.** Reviewed migrations are installed on the empty staging project. The first actual SQL run has 39 passed / 4 failed; fix the provider-helper scan and Storage deletion/rollback assumptions described in R4/R5. Then rerun and execute actual signed-in Auth/PostgREST/Storage tests with two separate synthetic clients. Record migrations correctly before later automated deployments. Keep the draft PR unmerged while this gate is incomplete.
+2. **Connect sign-in on Vercel.** Move Next.js from static export to a server runtime; add the concrete Supabase SSR authorization backend, invite acceptance, sign-in/logout/expiry and operator MFA. Deploy this to the test project, using staging-only environment variables. Do not expose a service/AI key in NEXT_PUBLIC variables. Keep account scope enforced by the database and server.
+3. **Complete one original-tour flow.** Space creation → resumable direct upload into private Storage → byte/dimension checks and viewer derivatives → rename/reorder scenes → Kuula-style hotspots/connections → save → reopen on another device. Show failed writes truthfully. A 25 MB panorama must bypass the Vercel Function request body; Vercel documents a 4.5 MB payload limit. [Vercel guidance](https://vercel.com/kb/guide/how-to-bypass-vercel-body-size-limit-serverless-functions).
+4. **Connect AI and review.** Put the editor/brush into the same app, use durable budgeted background jobs and private stored assets, compare models, review both views, approve exact immutable versions and publish deliberately. Preserve originals and reject geometry defects. Keep the existing paid experiment cap and reconcile held charges before more spending.
+5. **Test sharing, phones and billing.** Cell-data access with PC off; iOS/Android portrait/landscape; expiring private links and approved public releases; embed/QR; Stripe sandbox success/failure/cancellation and server-side entitlements. Keep live charging disabled until the service is ready.
+6. **Connect the brand/domain.** After the end-to-end gates pass, add app.openviewhomes.com and tours.openviewhomes.com, match the current website UI, then update login/demo/pricing/FAQ links in a reviewed marketing preview. Existing openviewhomes.com stays untouched during testing.
+
+## Owner setup already completed and remaining input
+
+Completed this session: Vercel account found; separate protected project deployed; owner completed browser MFA; owner created Supabase staging and saved its password locally in an ignored file for tests. No new provider subscription was purchased. Supabase's server root certificate was downloaded from its dashboard to preserve verified database TLS; certificate validation was not disabled. Both migrations applied, and real SQL testing completed with 39 passed / 4 failed; anonymous REST reads of spaces/memberships were denied (401). Direct SQL migration provenance is recorded locally; CLI history still needs a reviewed baseline/repair before automated releases.
+
+Next owner participation: confirm the client/staff email identities when we build invitations, review one original/AI example and its hotspot positions before release, and run the physical phone checks. Keep passwords, MFA codes and server secrets in local/provider settings, never in chat or Git. Stripe live legal/bank verification and production spend are later setup tasks; they do not block starting sign-in/cloud tour integration. No need to choose providers, pricing direction or brand again.
+
+The project is not end-to-end production ready yet. Today's hosted viewer is a concrete testable starting point; the remaining steps above describe implementation, not completed capabilities.
+
+The [Claude follow-up prompt](CLAUDE_REAL_SUPABASE_FOLLOWUP.md) is ready for the owner to pass on. Codex has not messaged Claude or approved/merged its PR. Post-test checks confirmed no synthetic users, tenant rows, spaces, audit rows or storage-object rows remain in staging.

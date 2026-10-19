@@ -40,3 +40,10 @@ Reply using the decision IDs in OWNER_DECISIONS_PENDING.md, or describe the chan
 ## First-year sales and owner income
 
 - [Outreach, hosted spaces and owner contribution](YEAR_ONE_SALES_AND_OWNER_EARNINGS.md): benchmark-informed 10/30/60-client scenarios, package mix, fees/reserves, annual versus monthly cash, and storage/traffic sizing. The 20–40-account planning target is judgment, not a forecast or guaranteed demand.
+
+## Current build and deployment
+
+- [Vercel preview and next integration steps](VERCEL_STAGING_STATUS.md): what runs today, hosted test link, Supabase staging and the remaining end-to-end path.
+- [Claude revision 2 review](CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md): current 00c893a head; original findings fixed, independent checks and real-platform verification status.
+
+- [Claude follow-up prompt for real Supabase fixes](CLAUDE_REAL_SUPABASE_FOLLOWUP.md): R4/R5, exact 39/43 real-platform result and the next server-session slice.

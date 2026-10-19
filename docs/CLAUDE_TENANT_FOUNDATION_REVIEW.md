@@ -1,5 +1,7 @@
 # Codex review of Claude's tenant foundation
 
+> Superseded for current status by the [revision 2 review at 00c893a](CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md). The findings below describe the original 8a2c8c0 head and are retained as review history.
+
 October 18, 2026. Draft [PR #1](https://github.com/Nahomatnafu/openview-experiment-v01/pull/1), reviewed head **8a2c8c077d93575cba9f9e9be4437725736c3bb8**, base codex/usquare-nadir-repair. Review checkout: codex/review-tenant-foundation. This report is saved on the separate commercial research/documentation branch; it does not change Claude's implementation or submit a GitHub approval.
 
 ## Owner summary

@@ -165,3 +165,17 @@ October 18, 2026. Integration owner Codex; branch codex/year-one-sales-forecast.
 - Planned verification: reproducible arithmetic, cited sources, local Markdown links and git whitespace. No runtime changes or paid tests.
 
 - Completed YEAR_ONE_SALES_AND_OWNER_EARNINGS.md with dated primary sources, explicit assumed funnel, 16/48/96-space examples, full fee/support allowances and separate owner-pay limitations. Added links from the field-cost model and review inbox. Validation: transaction-rounded calculations, package counts, funnel arithmetic, local relative links and git whitespace; runtime tests not rerun for documentation-only work.
+
+## Claude revision 2 review and Vercel-first staging
+
+October 18, 2026. Codex owns codex/vercel-preview-readiness; isolated clean review checkout codex/review-tenant-foundation is fast-forwarded to PR head 00c893a.
+
+- Independently reviewed R1/R2/R3 fixes and assigned-space editor contract; reproduced typecheck/lint/build, 14 app tests, 19 Studio tests, 43 PGlite policy tests and zero reported runtime audit vulnerabilities. No implementation changes to Claude's branch; PR remains draft.
+- Deployed only verified static output to separate openview-platform-preview with Vercel Authentication on all deployment URLs, before any source/photo upload. Anonymous redirect and authenticated rendering verified; Room 101 import, names, bidirectional test links, navigation/reload and 390 × 844 responsive view checked with browser-local image copies.
+- Owner created isolated Free Supabase openview-staging, completed MFA and supplied its database password through an ignored local file. Use only this empty staging project for real database verification, with the dashboard's CA certificate and verified TLS. Do not log/commit/deploy passwords or private photos.
+- Added VERCEL_STAGING_STATUS.md and CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md; preserve original review as history. The real Supabase SQL run completed: 39 passed / 4 failed. R4 covers an overbroad function scan including provider rls_auto_enable; R5 covers forbidden direct Storage deletion in tests/rollback. Actual signed-in Auth/Storage/session integration is not yet built or verified.
+- No shared schema/source/dependency/lockfile rewrite, paid AI call, production website/DNS update, Stripe charge or PR merge. Next assigned implementation is SSR login + concrete authorization backend, then durable private media/scene/hotspot storage and cross-device tests.
+
+- Applied the exact reviewed migrations only to the new empty staging database via verified TLS and provider CA; retained hashes/provenance locally. Anonymous REST reads of spaces/memberships return 401/42501. Direct application has not stamped Supabase CLI migration history; baseline/repair is required before later CLI deployment. Keep PR #1 draft and send R4/R5 follow-up to Claude through the owner; no automatic review approval or merge.
+
+- Completed post-test cleanup verification: zero Auth users/tenants/spaces/audit rows/storage objects, bucket still private. Added an owner-ready CLAUDE_REAL_SUPABASE_FOLLOWUP.md; no automatic external message. Reviewed implementation checkout remains clean at 00c893a. Preview screenshots/metadata and staging secrets remain ignored/local.
