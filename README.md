@@ -2,6 +2,8 @@
 
 A simple 360° panorama viewer and walkthrough builder. Upload one or many images, then connect viewpoints with the same Pannellum floor rings and wall circles used in Mind Palace 360.
 
+[Current project status and next steps](docs/PROJECT_STATUS_SUMMARY.md) — October 19, 2026. The viewer, local AI Studio and tested staging backend are separate pieces; client login/cloud tour saving are not yet connected.
+
 ## Run
 
 Requires Node.js 22 or later.

@@ -15,7 +15,7 @@ Updated October 18, 2026. The owner selected the platform brand, Supabase and St
 
 | ID | Recorded choice | What still needs implementation or actual input |
 | --- | --- | --- |
-| D01 | Supabase Auth, with operator MFA and tenant isolation | Real account/project access, session UI and end-to-end security tests |
+| D01 | Supabase Auth, with operator MFA and tenant isolation | Staging project/access configured; SQL and Storage administration tests passed. Real client sign-in, session UI, MFA and client-JWT isolation tests still required. |
 | D02 | Stripe Checkout/Billing/customer portal | Owner business verification, account access, sandbox lifecycle tests and live activation |
 | D03 | Apartment $69/month; Suite $149/month; Venue $299/month as working pilot starting prices | Measure cost and demand; $199 Suite is only an unselected comparison. Quote larger/custom scope. |
 | D04 | Keep an original-only alternative available for customers without recurring design needs; earlier $249 capture / three-month hosting and $99/year or $15/month continuation is an agreed quote starting point | Confirm specific scope in the quote; it is secondary to the new managed offer, not a live advertised price |
