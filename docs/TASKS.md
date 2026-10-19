@@ -195,4 +195,3 @@ October 18, 2026. Integration owner: Codex; branch codex/phone-photo-downloads.
 - Complete: authenticated download page on the separate Vercel preview with eight 4096 × 2048 phone JPEGs (original derivatives and latest saved edits for both rooms), plus two full-quality ZIPs. Photos and generated artifacts remain Git-ignored; source files unchanged.
 - Verified: JPEG dimensions, archive counts, all four original source hashes, authenticated ZIP download/hash, mobile-width page and anonymous access denial via Vercel redirect. No new generation or spend.
 - Pending: owner imports extracted JPEGs on the physical phone. This does not add cloud syncing, published tour sharing or client login. See VERCEL_STAGING_STATUS.md for exact deployment and checks.
-
