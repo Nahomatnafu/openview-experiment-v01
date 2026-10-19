@@ -30,4 +30,8 @@ Canvas backing dimensions match displayed dimensions within integer rounding (fo
 
 Physical phone sensor permission, iOS native fullscreen and visual owner acceptance are separate checks; responsive browser checks do not prove those behaviors. Ordinary rectilinear perspective at wide angles remains expected. This does not repair AI-generated geometry or source stitching defects.
 
-Deployment and disposable-fixture cleanup evidence will be recorded after candidate checks.
+## Protected deployment
+
+Application **b838816**, deployment **dpl_7BqmZdS7FeZMEopRQLMf7aor6exc**, promoted to https://openview-platform-preview.vercel.app after candidate verification. Remote Linux production build passed. Actual candidate browser sign-in and panorama rendering passed; laptop canvas 1228.80 × 668.08 with 1229 × 668 backing pixels. Authenticated HTTP checks passed for the two-image graph, exact filenames, private JPEG delivery, tour/image-library pages and preserved `/downloads` and `/usquare-layout` previews. Anonymous access still redirects to Vercel authentication; project protection independently re-read as `deploymentType=all` before and after deployment.
+
+Removed all six disposable media objects through Storage API, then the isolated tenant and Auth identity. Original hashes match. Owner tour retains two assets, two scenes, two connections; latest revision 9 is traced to the owner's save at 21:45:22 UTC, not this test. No PR merged, public launch, marketing-domain change or paid generation.
