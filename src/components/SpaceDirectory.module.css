@@ -12,3 +12,4 @@
 .createForm[hidden] { display: none; }
 .createForm label { font-size: 14px; }
 .createForm input, .createForm select { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; }
+.openTour{background:#e8a33d;color:#152430;justify-content:center}.openTour:hover{background:#f3bc69}.openTour:focus-visible{outline-color:#e8a33d}.space{background:#0e1b24;border-color:#ffffff26}.account{color:#a7b7c2}

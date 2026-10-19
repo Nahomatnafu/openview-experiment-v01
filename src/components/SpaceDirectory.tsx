@@ -35,7 +35,7 @@ export function SpaceDirectory({ initialSpaces, accounts }: {
             {spaces.map(space => <li key={space.id} className={styles.space}>
                 <span className={styles.account}>{accounts.find(a => a.tenantId === space.tenant_id)?.tenantName ?? 'Private space'}</span>
                 <h3>{space.name}</h3>
-                <Link className={styles.openTour} href={'/spaces/' + space.id} aria-label={'Open tour: ' + space.name}>Open tour <span aria-hidden="true">→</span></Link>
+                <Link className={styles.openTour} href={'/spaces/' + space.id} aria-label={'Open tour: ' + space.name}>Open tour</Link>
             </li>)}
         </ul>
         {!spaces.length && <p>{accounts.length ? 'Create your first space, then add your panorama images.' : 'No spaces yet. Your account owner can create one.'}</p>}

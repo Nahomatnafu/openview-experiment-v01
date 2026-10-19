@@ -335,3 +335,17 @@
   background: transparent;
   box-shadow: 0 0 0 4px #ffffff25;
 }
+/* Use centered authored SVGs, not font glyphs whose baselines vary on phones. */
+.loci-viewer { font-family:var(--ov-body,system-ui,sans-serif); }
+.viewer-tools { top:max(16px,env(safe-area-inset-top)); right:max(16px,env(safe-area-inset-right)); }
+.viewer-tools button { width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;border-radius:10px;background:#10212be6;box-shadow:0 3px 12px #0003;line-height:1; }
+.viewer-tools button svg { display:block;width:22px;height:22px; }
+.viewer-immersive,.loci-viewer:fullscreen { position:fixed;inset:0;z-index:1000;width:100%;height:100dvh;border-radius:0; }
+.viewer-motion { position:absolute;z-index:6;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));max-width:calc(100% - 90px);display:grid;gap:8px; }
+.viewer-motion button { display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;background:#10212be6;border-color:#ffffff40;font-size:12px;font-weight:600; }
+.viewer-motion button:disabled { opacity:1;color:#c9d3da;cursor:default; }
+.viewer-motion span { max-width:270px;font-size:12px;line-height:1.5;padding:10px;background:#10212bf0;border-radius:8px; }
+.viewer-fullscreen-note { position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:70%;color:#fff;background:#10212bd9;border-radius:8px;padding:8px 12px;font-size:12px;pointer-events:none;text-align:center; }
+.place-center { background:var(--ov-gold,#e8a33d);color:#152430;font-weight:700; }
+@media(max-width:760px) { .viewer-fullscreen-note { bottom:80px;width:max-content;max-width:80%; }.viewer-tools { right:12px;top:12px; }.viewer-tools button { width:44px;height:44px; }.viewer-motion { left:12px;bottom:12px; } }
+/* Our generic error panel avoids exposing signed image URLs in engine errors. */ .loci-viewer .pnlm-error-msg{display:none!important}

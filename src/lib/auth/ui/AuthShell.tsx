@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Brand } from '@/components/Brand';
 import styles from "./auth.module.css";
 
 export { styles };
@@ -15,9 +15,7 @@ export function AuthShell({
   return (
     <main className={styles.page}>
       <div className={styles.card}>
-        <Link className={styles.brand} href="/">
-          OpenView
-        </Link>
+        <Brand />
         <h1>{title}</h1>
         {lead ? <p className={styles.lead}>{lead}</p> : null}
         {children}

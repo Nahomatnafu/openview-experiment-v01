@@ -540,3 +540,18 @@ a {
   .viewer-footer { flex-wrap: wrap; padding: 10px 0; gap: 8px; }
   .viewer-footer > span { flex: 1 1 130px; }
 }
+/* Website palette/type, shared by local and cloud viewers. Fonts are self-hosted. */
+:root { --ov-night:#0e1b24; --ov-gold:#e8a33d; --ov-mist:#a7b7c2; --ov-heading:'Bricolage Grotesque',system-ui,sans-serif; --ov-body:'Instrument Sans',system-ui,sans-serif; }
+html,body { background:var(--ov-night); color:#f6f8f9; font-family:var(--ov-body); font-size:15px; }
+button,input,select,textarea { font-family:var(--ov-body); }
+button { font-size:14px; font-weight:600; }
+h1,h2,h3 { font-family:var(--ov-heading); font-weight:700; }
+label { font-size:13px; font-weight:600; }
+.primary { background:var(--ov-gold); border-color:var(--ov-gold); color:#152430; font-weight:700; }
+.primary:hover:not(:disabled) { background:#f3bc69; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline-color:var(--ov-gold); }
+.openview-brand { display:inline-flex; gap:10px; align-items:center; color:#f6f8f9; flex:none; }
+.openview-brand svg { width:34px; height:34px; color:var(--ov-gold); }
+.openview-brand>span { font-family:var(--ov-heading); font-weight:700; font-size:25px; letter-spacing:-.7px; line-height:1; }
+.openview-brand small { display:block; font-family:var(--ov-body); font-size:8px; letter-spacing:2px; font-weight:600; color:var(--ov-mist); margin-top:7px; }
+@media(max-width:760px) { .openview-brand { gap:8px; }.openview-brand svg { width:27px; height:27px; }.openview-brand>span { font-size:21px; }.openview-brand small { font-size:7px; letter-spacing:1.4px; margin-top:5px; } }

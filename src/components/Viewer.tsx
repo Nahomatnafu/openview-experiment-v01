@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Connection, Position, ViewScene } from "@/lib/model";
 import { hotspotSize } from "@/lib/model";
+import { ViewerIcon } from './ViewerIcon';
+import { createPhoneMotion, type MotionState } from './viewer/motion';
 import "./panorama.css";
 interface Engine {
   destroy(): void;
@@ -88,8 +90,20 @@ interface Props {
   onEdit(id: string): void;
   onNavigate(id: string): void;
   onPlace(position: Position): void;
+  onRefreshImages?(): Promise<void>;
 }
 export function Viewer(props: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const fullscreenTrigger = useRef<HTMLButtonElement>(null);
+  const motion = useRef<ReturnType<typeof createPhoneMotion> | null>(null);
+  const [motionState, setMotionState] = useState<MotionState>('unavailable');
+  const [phone, setPhone] = useState(false);
+  const [immersive, setImmersive] = useState(false);
+  const [fullscreenNote, setFullscreenNote] = useState('');
+  const [motionEpoch, setMotionEpoch] = useState(0);
+  const motionWanted = useRef(true);
+  const motionActive = useRef(false);
+  const motionPermitted = useRef(false);
   const element = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine | null>(null);
   const callbacks = useRef(props);
@@ -129,6 +143,8 @@ export function Viewer(props: Props) {
       )
         return;
       pointer = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      // The engine switches sensors off on drag; keep the visible state honest.
+      if (motionActive.current) { motionWanted.current = false; motion.current?.disable(); }
     };
     const up = (event: PointerEvent) => {
       const origin = pointer;
@@ -189,6 +205,7 @@ export function Viewer(props: Props) {
           ),
         });
         engine.current = viewer;
+        setMotionEpoch(n => n + 1);
         rendered.current = [];
         setLoading(true);
         setFailure("");
@@ -201,6 +218,9 @@ export function Viewer(props: Props) {
           setLoading(false);
           setFailure("");
           setReady((n) => n + 1);
+          // Scene loading may reset the engine's orientation listeners.
+          motion.current?.pause(true);
+          motion.current?.pause(callbacks.current.editing || callbacks.current.placing);
         });
         viewer.on("error", () => {
           setLoading(false);
@@ -238,6 +258,53 @@ export function Viewer(props: Props) {
       root.removeEventListener("pointercancel", cancel);
     };
   }, [sources, attempt]);
+  useEffect(() => {
+    const viewer = engine.current;
+    if (!viewer || !motionEpoch) return;
+    const sensor = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
+    const mobile = matchMedia('(pointer: coarse)').matches;
+    setPhone(mobile);
+    const controller = createPhoneMotion({
+      supported: window.isSecureContext && viewer.isOrientationSupported(),
+      automatic: motionWanted.current && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      requestPermission: sensor?.requestPermission && !motionPermitted.current ? () => sensor.requestPermission!() : undefined,
+      start: () => viewer.startOrientation(), stop: () => viewer.stopOrientation(),
+      subscribe: callback => {
+        const reading = (event: DeviceOrientationEvent) => callback([event.alpha, event.beta, event.gamma].every(v => typeof v === 'number' && Number.isFinite(v)));
+        window.addEventListener('deviceorientation', reading);
+        return () => window.removeEventListener('deviceorientation', reading);
+      }, changed: state => { motionActive.current = state === 'active' || state === 'waiting'; if (state === 'active') motionPermitted.current = true; setMotionState(state); },
+    });
+    motion.current = controller;
+    controller.pause(callbacks.current.editing || callbacks.current.placing);
+    controller.initialize();
+    return () => { controller.dispose(); if (motion.current === controller) motion.current = null; };
+  }, [motionEpoch]);
+  useEffect(() => { motion.current?.pause(props.editing || props.placing); }, [props.editing, props.placing]);
+  useEffect(() => {
+    if (!immersive) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const leave = () => { setImmersive(false); fullscreenTrigger.current?.focus(); };
+    const changed = () => { if (!document.fullscreenElement) leave(); };
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { leave(); if (document.fullscreenElement === container.current) void document.exitFullscreen().catch(() => {}); } };
+    document.addEventListener('fullscreenchange', changed);
+    window.addEventListener('keydown', key);
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('fullscreenchange', changed); window.removeEventListener('keydown', key); };
+  }, [immersive]);
+  async function toggleFullscreen() {
+    if (immersive) {
+      setImmersive(false);
+      if (document.fullscreenElement === container.current) await document.exitFullscreen().catch(() => {});
+      fullscreenTrigger.current?.focus();
+      return;
+    }
+    setImmersive(true); setFullscreenNote('Turn your phone for portrait or landscape.');
+    try {
+      if (!container.current?.requestFullscreen) throw Error('Unavailable');
+      await container.current.requestFullscreen({ navigationUI: 'hide' });
+    } catch { setFullscreenNote('Expanded view. Turn your phone sideways; browser bars may remain.'); }
+  }
   useEffect(() => {
     const viewer = engine.current;
     if (!viewer || !ready || !viewer.isLoaded()) return;
@@ -299,7 +366,7 @@ export function Viewer(props: Props) {
     }
   }, [props.connections, props.scenes, props.editing, ready]);
   return (
-    <div className={"loci-viewer" + (props.placing ? " placing" : "")}>
+    <div ref={container} className={"loci-viewer" + (props.placing ? " placing" : "") + (immersive ? ' viewer-immersive' : '')}>
       <div
         ref={element}
         className="loci-canvas"
@@ -314,7 +381,9 @@ export function Viewer(props: Props) {
       {failure && (
         <div className="viewer-error" role="alert">
           {failure}
-          <button onClick={() => setAttempt((n) => n + 1)}>Retry viewer</button>
+          <button onClick={() => {
+            void Promise.resolve(props.onRefreshImages?.()).then(() => setAttempt(n => n + 1)).catch(() => setFailure('Private image links could not be refreshed. Retry or reload the tour.'));
+          }}>Retry viewer</button>
         </div>
       )}
       <div className="viewer-tools">
@@ -327,7 +396,7 @@ export function Viewer(props: Props) {
             )
           }
         >
-          +
+          <ViewerIcon name="plus" />
         </button>
         <button
           aria-label="Zoom out"
@@ -338,15 +407,24 @@ export function Viewer(props: Props) {
             )
           }
         >
-          −
+          <ViewerIcon name="minus" />
         </button>
         <button
-          aria-label="Fullscreen panorama"
-          onClick={() => engine.current?.toggleFullscreen()}
+          ref={fullscreenTrigger}
+          aria-label={immersive ? 'Exit fullscreen panorama' : 'Fullscreen panorama'}
+          aria-pressed={immersive}
+          onClick={() => void toggleFullscreen()}
         >
-          ⛶
+          <ViewerIcon name={immersive ? 'exit' : 'fullscreen'} />
         </button>
       </div>
+      {phone && !props.placing && <div className="viewer-motion">
+        <button disabled={!ready || props.editing || props.placing || motionState === 'unavailable'} aria-pressed={motionState === 'active' || motionState === 'waiting'} onClick={() => { if (motionState === 'active' || motionState === 'waiting') { motionWanted.current = false; motion.current?.disable(); } else { motionWanted.current = true; void motion.current?.enable(); } }}>
+          <ViewerIcon name="motion" />{motionState === 'active' ? 'Phone motion on' : motionState === 'waiting' ? 'Connecting motion…' : motionState === 'paused' ? 'Motion paused for editing' : motionState === 'unavailable' ? 'Drag to look around' : 'Enable phone motion'}
+        </button>
+        {motionState === 'denied' && <span role="status">Motion permission was denied. Allow it in browser settings, or drag to explore.</span>}
+      </div>}
+      {immersive && <p className="viewer-fullscreen-note" role="status">{fullscreenNote}</p>}
       {props.placing && (
         <button
           className="place-center"
