@@ -1,5 +1,9 @@
 # OpenView v01
 
+## PR 8 independent operator AI review
+
+October 19, 2026. Integration owner Codex; isolated branch `codex/operator-ai-review`, reviewing exact Claude head `06413dcb441aeafe7d2866573baf565a9bec4df7`. Scope: inspect authorization, durable execution, cost accounting, image preservation and approval/publication; independently reproduce local checks and targeted SQL defects. Preserve Claude's implementation and all private media; no migration on shared staging, paid call, deployment or merge. Save findings and a bounded Claude follow-up in `CLAUDE_OPERATOR_AI_EDITOR_REVIEW.md`. Client review/release viewer and room-wide consistency remain separate integration work.
+
 ## Assigned: single-image USquare layout and phone authoring polish
 
 October 18, 2026. Integration owner Codex; branch codex/usquare-layout-hotspot-controls.
