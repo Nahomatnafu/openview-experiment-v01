@@ -2,7 +2,7 @@
 
 A simple 360° panorama viewer and walkthrough builder. Upload one or many images, then connect viewpoints with the same Pannellum floor rings and wall circles used in Mind Palace 360.
 
-[Current project status and next steps](docs/PROJECT_STATUS_SUMMARY.md) — October 19, 2026. The viewer, local AI Studio and tested staging backend are separate pieces; client login/cloud tour saving are not yet connected.
+[Current project status and next steps](docs/PROJECT_STATUS_SUMMARY.md) — October 19, 2026. The integration branch connects reviewed login/session code with private cloud tours. See [integration evidence and remaining gates](docs/CLAUDE_AUTH_INTEGRATION_REVIEW.md); deployment and real-device status are recorded separately from local checks.
 
 ## Run
 
@@ -20,7 +20,9 @@ npm run build
 npm start
 ~~~
 
-Open http://localhost:3011. The production output is static in out/. No API keys or external service are needed.
+Development uses the port passed to Next; `npm start` uses port 3000 by default. This is now a Next server application, not a static `out/` export. To run a production preview explicitly on port 3011, use `node node_modules/next/dist/bin/next start --port 3011` after building.
+
+The root `/` viewer still works locally without Supabase. `/login`, `/account` and `/spaces` need `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build and runtime. Private image finalization additionally needs the server-only `SUPABASE_SECRET_KEY`. Copy `.env.example` locally; never commit real values. Client invitations are not a public signup flow. Configure and test SMTP/email templates before sending invitations or offering password recovery.
 
 ## Use
 
@@ -35,6 +37,8 @@ There is no fixed image-count limit. Available browser storage and device memory
 ## Saving and privacy
 
 Images and connections are stored only in this browser's IndexedDB under openview-experiment-v01. Refresh restores the walkthrough. The app reports saved only after the transaction commits; failures remain visible and connection drafts stay available to retry. Concurrent-tab edits are rejected with a reload message.
+
+That paragraph describes the original root viewer. **Cloud spaces** is a separate signed-in entry point at `/spaces`: authorized account owners create spaces, import private panoramas and save scene/hotspot connections to Supabase. Editors operate within assigned spaces; reviewers cannot upload or edit. Exact source filenames and immutable originals are retained. Native images below the 4096 × 2048 delivery target are flagged. The cloud editor has no AI-generation or public-sharing controls yet.
 
 Original files are never changed. The app keeps an original Blob, a viewer image (up to 3840 pixels wide), and a small thumbnail. Photos are not uploaded to a server. Browser data is specific to the browser and URL; clearing site data removes the walkthrough. Export, cloud sync, sharing, memory cards, and AI are outside this first experiment.
 
@@ -69,7 +73,7 @@ The hosted product brand is **OpenView the Platform**, under openviewhomes.com. 
 
 ## Hosted test preview
 
-The separate authentication-protected Vercel viewer is https://openview-platform-preview.vercel.app. It is currently the static browser-storage prototype, not the complete hosted AI platform. See [current deployment and next steps](docs/VERCEL_STAGING_STATUS.md) and [Claude revision 2 review](docs/CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md). The existing marketing domain remains unchanged.
+The separate authentication-protected Vercel project is https://openview-platform-preview.vercel.app. See [current deployment and next steps](docs/VERCEL_STAGING_STATUS.md) and [the current auth/cloud integration review](docs/CLAUDE_AUTH_INTEGRATION_REVIEW.md) for the exact deployed candidate and limitations. The existing marketing domain remains unchanged. `/public/downloads` and `/public/usquare-layout` are Git-ignored owner-test artifacts preserved only on that protected project; a public deployment must exclude them.
 
 
 ## Shared platform integration base

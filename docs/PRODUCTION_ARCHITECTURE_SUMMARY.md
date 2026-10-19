@@ -1,6 +1,6 @@
 # OpenView production plan — plain-English review
 
-> Current progress, October 19: see [what works today and our next steps](PROJECT_STATUS_SUMMARY.md). Real staging SQL and the two actual Storage API administration tests have passed; client sign-in and cloud tour saving are still not connected to the hosted viewer. The roadmap below describes the broader planned product.
+> Current progress, October 19: reviewed login and private cloud tour saving are connected on the protected Vercel preview. Resend delivered the owner's invitation and recovery emails, and both flows completed with matching database checks. Your owner account can access the two-image USquare demo. Physical-phone acceptance and broader launch gates remain; see [current progress and next steps](PROJECT_STATUS_SUMMARY.md). The roadmap below describes the broader planned product.
 
 > Owner decision, October 18, 2026: the hosted application is **OpenView the Platform**, under openviewhomes.com. **Supabase Auth** and **Stripe** are selected. The owner agreed to the remaining business direction; see [the decision record](OWNER_DECISIONS_PENDING.md) and [current business summary](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md) for the revised Apartment offer. Approved direction does not mean a feature is deployed or a security/quality test has passed.
 

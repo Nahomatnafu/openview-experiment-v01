@@ -222,6 +222,7 @@ export default function Home() {
           <span className="version">v01</span>
         </Link>
         <div className="header-actions">
+          <Link href="/spaces">Cloud spaces</Link>
           <span className="save-status" role="status">
             {status}
           </span>

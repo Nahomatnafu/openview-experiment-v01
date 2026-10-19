@@ -1,0 +1,151 @@
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: start center;
+  padding: max(48px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+}
+
+.card {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  gap: 18px;
+}
+
+.brand {
+  color: #b9c9a6;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.card h2 {
+  margin: 8px 0 0;
+  font-size: 17px;
+}
+
+.lead {
+  margin: 0;
+  color: #c9d0c0;
+  line-height: 1.5;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: #d7ddd0;
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #ffffff2e;
+  background: #ffffff0a;
+  color: inherit;
+  font-size: 16px;
+}
+
+.field input:focus-visible {
+  outline: 2px solid #b9d98a;
+  outline-offset: 1px;
+}
+
+.code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+}
+
+.primary {
+  min-height: 46px;
+  border: 0;
+  border-radius: 9px;
+  background: #b9d98a;
+  color: #142010;
+  font-weight: 700;
+}
+
+.primary:disabled {
+  opacity: 0.6;
+}
+
+.link {
+  color: #cfe4ad;
+}
+
+.error,
+.notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  line-height: 1.45;
+}
+
+.error {
+  background: #5a1f1a66;
+  border: 1px solid #e0786a80;
+  color: #ffd9d3;
+}
+
+.notice {
+  background: #ffffff0d;
+  border: 1px solid #ffffff24;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.list li {
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid #ffffff1f;
+  background: #ffffff06;
+  display: grid;
+  gap: 2px;
+}
+
+.meta {
+  color: #a8b19f;
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.qr {
+  width: 200px;
+  height: 200px;
+  background: #fff;
+  border-radius: 9px;
+  padding: 8px;
+}
+
+.secret {
+  font-family: ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

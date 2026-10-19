@@ -1,0 +1,14 @@
+# Deploy only runtime source/config and the deliberately staged protected previews.
+# Private originals, credentials, review fixtures and local build output stay local.
+/.git
+/.next
+/.vercel
+/node_modules
+/out
+/private-fixtures
+/.env*
+/.test-output
+/*.tsbuildinfo
+/docs
+/supabase
+/scripts
