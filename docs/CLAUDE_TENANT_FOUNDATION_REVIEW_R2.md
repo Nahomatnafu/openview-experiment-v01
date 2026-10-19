@@ -1,5 +1,7 @@
 # Claude tenant foundation — revision 2 review
 
+> Historical result. [Revision 3 review](CLAUDE_TENANT_FOUNDATION_REVIEW_R3.md) independently reran staging on October 19: R4/R5 SQL fixes passed, 47 passed / 4 skipped / 0 failed. Actual Storage API checks still need the local key.
+
 October 18, 2026. Draft [PR #1](https://github.com/Nahomatnafu/openview-experiment-v01/pull/1), independently reviewed at **00c893ae593a4316140a39d04c5e79c924b51229**. Prior review: [R1–R3 report](CLAUDE_TENANT_FOUNDATION_REVIEW.md). Readiness: [Vercel and staging status](VERCEL_STAGING_STATUS.md).
 
 ## Owner summary

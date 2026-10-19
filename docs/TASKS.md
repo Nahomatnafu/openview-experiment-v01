@@ -195,3 +195,12 @@ October 18, 2026. Integration owner: Codex; branch codex/phone-photo-downloads.
 - Complete: authenticated download page on the separate Vercel preview with eight 4096 × 2048 phone JPEGs (original derivatives and latest saved edits for both rooms), plus two full-quality ZIPs. Photos and generated artifacts remain Git-ignored; source files unchanged.
 - Verified: JPEG dimensions, archive counts, all four original source hashes, authenticated ZIP download/hash, mobile-width page and anonymous access denial via Vercel redirect. No new generation or spend.
 - Pending: owner imports extracted JPEGs on the physical phone. This does not add cloud syncing, published tour sharing or client login. See VERCEL_STAGING_STATUS.md for exact deployment and checks.
+
+
+## Claude revision 3 — independent real Supabase review
+
+October 19, 2026. Integration owner Codex; documentation branch codex/claude-r3-staging-review. Read-only source review checkout codex/review-tenant-foundation at 6e76440ce68ccf0bc8643a436eb00de8f27fae73.
+
+- Scope: review R4/R5, accept the proposed test-only environment contract, reproduce development and real SQL checks, preserve staging bucket, record exact skipped API checks and remaining session work. No PR merge, foundation implementation rewrite, website deployment, paid calls or customer media.
+
+- Complete: independently reviewed R4/R5 at exact PR head; typecheck/lint/build, app 14/14, Studio 19/19 and PGlite 49 passed / 2 skipped. Real staging SQL: 47 passed / 4 skipped / 0 failed; migration hashes match; before/after fixtures zero and shared bucket private. Five local mutation regressions caught, helper pagination/batch/remote guards checked. Confirmed the three test-only environment names. Actual two Storage API cases await owner-configured local key; two skips are intentionally simulator-only. CLI history and signed-in API/MFA/session gates remain open. Review source clean, PR draft/unmerged, no deploy. See CLAUDE_TENANT_FOUNDATION_REVIEW_R3.md.

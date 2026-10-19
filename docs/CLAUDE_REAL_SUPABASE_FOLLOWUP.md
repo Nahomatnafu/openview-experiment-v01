@@ -1,5 +1,7 @@
 # Claude follow-up: actual Supabase compatibility, then server sessions
 
+> This prompt has been completed for R4/R5. See [Codex revision 3 review](CLAUDE_TENANT_FOUNDATION_REVIEW_R3.md) for the independent 47 passed / 4 skipped real SQL result and remaining API/session work. Do not resend the old fix request as if those SQL failures were still present.
+
 October 18, 2026. Owner handoff text; no message was sent to Claude automatically.
 
 ## Prompt to paste into Claude Code

@@ -1,6 +1,6 @@
 # OpenView — Vercel preview and next integration steps
 
-October 18, 2026. [Latest Claude review](CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md) · [Production roadmap](PRODUCTION_LAUNCH_PLAN.md).
+October 18, 2026. [Latest Claude review](CLAUDE_TENANT_FOUNDATION_REVIEW_R3.md) · [Production roadmap](PRODUCTION_LAUNCH_PLAN.md).
 
 ## What you can open now
 
@@ -16,7 +16,7 @@ October 18, 2026. [Latest Claude review](CLAUDE_TENANT_FOUNDATION_REVIEW_R2.md) 
 | Durable local save/reload | IndexedDB in this browser/origin; verified on Vercel |
 | Responsive viewer | 390 × 844 browser check passed; physical iOS/Android/cellular tests still required |
 | Object proposals, red brush, prompts, both-view edits, saved variations/cost ledger | Existing local Room 101 Studio; not deployed or connected to cloud accounts |
-| Client accounts, assignments, database permissions/audit | Claude's revised foundation; development tests pass; real Supabase SQL run: 39 passed / 4 failed (R4/R5 compatibility fixes pending) |
+| Client accounts, assignments, database permissions/audit | Claude revision 3; real Supabase SQL: 47 passed / 4 skipped / 0 failed; real Storage API and signed-in client tests pending |
 | Client login, invitation/MFA/session UI | Not built/connected yet |
 | Cloud photo uploads, scenes/hotspot saves, cross-device access | Not built/connected yet |
 | Durable AI jobs, multi-space editor and exact-version approval/publish | Planned; local disk jobs are not a hosted job system |
@@ -36,7 +36,7 @@ Browser verification: imported the two 4096-pixel original Room 101 viewer copie
 
 ## The next build order
 
-1. **Finish the foundation's real-platform gate.** Reviewed migrations are installed on the empty staging project. The first actual SQL run has 39 passed / 4 failed; fix the provider-helper scan and Storage deletion/rollback assumptions described in R4/R5. Then rerun and execute actual signed-in Auth/PostgREST/Storage tests with two separate synthetic clients. Record migrations correctly before later automated deployments. Keep the draft PR unmerged while this gate is incomplete.
+1. **Finish the foundation's real-platform gate.** Reviewed migrations are installed on the empty staging project. The initial SQL failures are resolved: revision 3 passed with 47 passed / 4 skipped / 0 failed. Two skips need a local server key for disposable-bucket API tests; two are intentionally simulator-only. Next execute actual signed-in Auth/PostgREST/Storage tests with two separate synthetic clients. Record migrations correctly before later automated deployments. Keep the draft PR unmerged while this gate is incomplete.
 2. **Connect sign-in on Vercel.** Move Next.js from static export to a server runtime; add the concrete Supabase SSR authorization backend, invite acceptance, sign-in/logout/expiry and operator MFA. Deploy this to the test project, using staging-only environment variables. Do not expose a service/AI key in NEXT_PUBLIC variables. Keep account scope enforced by the database and server.
 3. **Complete one original-tour flow.** Space creation → resumable direct upload into private Storage → byte/dimension checks and viewer derivatives → rename/reorder scenes → Kuula-style hotspots/connections → save → reopen on another device. Show failed writes truthfully. A 25 MB panorama must bypass the Vercel Function request body; Vercel documents a 4.5 MB payload limit. [Vercel guidance](https://vercel.com/kb/guide/how-to-bypass-vercel-body-size-limit-serverless-functions).
 4. **Connect AI and review.** Put the editor/brush into the same app, use durable budgeted background jobs and private stored assets, compare models, review both views, approve exact immutable versions and publish deliberately. Preserve originals and reject geometry defects. Keep the existing paid experiment cap and reconcile held charges before more spending.
@@ -71,3 +71,10 @@ Downloads and the index live under ignored private-fixtures/vercel-preview/.verc
 ## Latest preview: single-image layout and authoring controls
 
 October 18, 2026: deployment dpl_A5Dsow8Cx6Zq2JjkKXASpbs45WhF replaces the static viewer with the tested codex/usquare-layout-hotspot-controls build. Exact imported filenames, retained source filename, supplied Kuula circle, saved circle sizes and tap-to-edit/reposition/nudge are now available at the same root URL. Previous downloads are retained. New single-panorama concept: https://openview-platform-preview.vercel.app/usquare-layout/ (1774 × 887, built-in image_gen; not Gemini/OpenRouter). See [verification and limitations](USQUARE_LAYOUT_AND_HOTSPOT_VERIFICATION.md). App remains local-only; client auth/cloud tour storage and hosted AI editor remain unconnected. All deployments remain Vercel-auth protected.
+
+
+## October 19: Claude revision 3 verified on actual staging SQL
+
+Reviewed exact PR head 6e76440ce68ccf0bc8643a436eb00de8f27fae73. R4/R5 now pass the real SQL suite: 47 passed, 4 skipped, 0 failures in 200.94 seconds. Local PGlite 49 passed / 2 skipped; typecheck/lint/build, 14 app tests and 19 Studio tests passed; runtime audit reports zero. Five independent local mutation regressions were caught. No migration file changed or was reapplied; installed hashes match. Before/after test counts for Auth users, tenants, spaces, audit events and storage objects were all zero; tenant-media is still private.
+
+The three new test-only environment variables are accepted by Codex. An ignored staging-api.env is prepared in the review checkout; owner must configure the existing staging server key locally to run the two actual Storage API tests. No credential search through other checkouts, key creation or secret upload is needed. Read the [current review](CLAUDE_TENANT_FOUNDATION_REVIEW_R3.md) for exact skipped-case reasons, key setup and remaining Auth/MFA/client-JWT/CLI-history gates. PR remains draft/unmerged; no hosted viewer change or client login deployment occurred during this review.
