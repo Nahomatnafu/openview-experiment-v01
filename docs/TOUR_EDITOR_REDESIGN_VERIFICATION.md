@@ -34,3 +34,13 @@ The first long upload test interrupted the browser after the pre-existing render
 Physical iOS/Android sensor motion, permission denial/re-enable, native browser fullscreen and rotation still require owner-device acceptance. Desktop viewport resizing is not hardware emulation. Sources were not regenerated or recompressed by this UI change. No paid generation, new AI UI, auth grants, migrations, billing, public-domain routing or PR merges occurred. Operator AI remains Claude's separate work and requires security/provider/quality review before enabling.
 
 Deployment and fixture cleanup results are recorded below after verification. Private screenshots/fixtures are Git-ignored; property images and secrets must not enter this PR.
+
+## Protected deployment and cleanup completed
+
+Application **cbdbaeb** was built remotely on Linux and promoted as **dpl_Ay62cRoosQcDNc3A3HMddtrWKtWe** to [the same protected preview](https://openview-platform-preview.vercel.app/spaces). Draft [PR #6](https://github.com/Nahomatnafu/openview-experiment-v01/pull/6) remains unmerged. Later documentation/license-whitespace edits do not change application behavior.
+
+Hosted browser sign-in and the rendered tour passed. An authenticated HTTP check using a separate real synthetic Supabase session verified the API graph, exact names, saved 60 px circle, private JPEG, and HTTP 200 for both tour/library pages. The preserved downloads/layout pages returned HTTP 200 through the authenticated deployment check. Anonymous candidate/canonical checks still redirect to Vercel Authentication, including direct preview photo/font requests. No protection setting was disabled.
+
+An optional test of the existing removal confirmation stalled browser automation; it was not recorded as a passing removal interaction. The owner was asked to cancel the test-only popup if visible. Direct navigation and separate HTTP checks completed the hosted verification. Physical sensor/native-phone tests remain open.
+
+Cleanup removed all **12** objects in the isolated UI fixture via the Storage API, then its tenant/space/asset graph and Auth identity through supported administrative paths. Plaintext fixture/header files were removed. Source JPEG hashes matched stored original hashes before cleanup; audit history remains. The owner's actual demo still has **two ready assets, two scenes and two connections**: its audit shows the owner added the second connection at 20:11 UTC, before this UI test. An initial cleanup assertion assumed the older one-connection summary and refused to proceed; read-only audit inspection corrected that stale assumption. No owner edit was rolled back or overwritten.

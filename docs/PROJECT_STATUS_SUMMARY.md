@@ -1,5 +1,7 @@
 # OpenView — where we are and what comes next
 
+**Latest viewer pass:** the protected preview now uses the website logo/type, a larger tour with bottom thumbnails, a separate Manage images page, and an Edit hotspots drawer. Phone motion is enabled where permitted, with an Enable phone motion prompt when needed; actual device acceptance is still pending. All 83 app / 19 Studio tests and local/remote builds pass. Claude's separate hosted AI-editor assignment is ready in [this copyable prompt](CLAUDE_OPERATOR_AI_EDITOR_HANDOFF.md); Codex will review its draft PR. See [viewer verification](TOUR_EDITOR_REDESIGN_VERIFICATION.md). No paid AI runs or public launch in this pass.
+
 Updated October 19, 2026. Owner summary. [Detailed launch plan](PRODUCTION_LAUNCH_PLAN.md) · [Latest login/cloud review](CLAUDE_AUTH_INTEGRATION_REVIEW.md) · [Pricing decisions](OWNER_DECISIONS_PENDING.md).
 
 ## Our current position
