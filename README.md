@@ -2,6 +2,8 @@
 
 A simple 360° panorama viewer and walkthrough builder. Upload one or many images, then connect viewpoints with the same Pannellum floor rings and wall circles used in Mind Palace 360.
 
+[Viewer proportions follow-up](docs/VIEWER_PROPORTIONS_VERIFICATION.md): taller desktop viewing area, stable details/editor column and aspect-aware camera; deployed to the protected preview October 19.
+
 [Current project status and next steps](docs/PROJECT_STATUS_SUMMARY.md) — October 19, 2026. The integration branch connects reviewed login/session code with private cloud tours. See [integration evidence and remaining gates](docs/CLAUDE_AUTH_INTEGRATION_REVIEW.md); deployment and real-device status are recorded separately from local checks.
 
 ## Run

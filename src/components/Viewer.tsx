@@ -4,6 +4,7 @@ import type { Connection, Position, ViewScene } from "@/lib/model";
 import { hotspotSize } from "@/lib/model";
 import { ViewerIcon } from './ViewerIcon';
 import { createPhoneMotion, type MotionState } from './viewer/motion';
+import { naturalHfov, resizedHfov } from './viewer/viewport';
 import "./panorama.css";
 interface Engine {
   destroy(): void;
@@ -183,7 +184,7 @@ export function Viewer(props: Props) {
             compass: false,
             ignoreGPanoXMP: true,
             minHfov: 45,
-            maxHfov: 115,
+            maxHfov: 105,
             sceneFadeDuration: matchMedia("(prefers-reduced-motion: reduce)")
               .matches
               ? 0
@@ -198,7 +199,7 @@ export function Viewer(props: Props) {
                 preview: s.thumbnail,
                 yaw: remembered?.scene === s.id ? remembered.yaw : 0,
                 pitch: remembered?.scene === s.id ? remembered.pitch : 0,
-                hfov: remembered?.scene === s.id ? remembered.hfov : 100,
+                hfov: remembered?.scene === s.id ? remembered.hfov : naturalHfov(root.clientWidth, root.clientHeight),
                 hotSpots: [],
               },
             ]),
@@ -228,7 +229,15 @@ export function Viewer(props: Props) {
             "The panorama could not load. Try again or choose another scene.",
           );
         });
-        observer = new ResizeObserver(() => viewer?.resize());
+        let previousNatural = naturalHfov(root.clientWidth, root.clientHeight);
+        observer = new ResizeObserver(() => {
+          if (!viewer || !root.clientWidth || !root.clientHeight) return;
+          const nextNatural = naturalHfov(root.clientWidth, root.clientHeight);
+          const nextHfov = resizedHfov(viewer.getHfov(), previousNatural, nextNatural);
+          viewer.resize();
+          viewer.setHfov(nextHfov, 0);
+          previousNatural = nextNatural;
+        });
         observer.observe(root);
         root.addEventListener("pointerdown", down);
         root.addEventListener("pointerup", up);
@@ -310,7 +319,7 @@ export function Viewer(props: Props) {
     if (!viewer || !ready || !viewer.isLoaded()) return;
     if (viewer.getScene() !== props.sceneId) {
       viewer.stopMovement();
-      viewer.loadScene(props.sceneId, 0, 0, 100);
+      viewer.loadScene(props.sceneId, 0, 0, naturalHfov(element.current?.clientWidth ?? 0, element.current?.clientHeight ?? 0));
     }
   }, [props.sceneId, ready]);
   useEffect(() => {
@@ -402,7 +411,7 @@ export function Viewer(props: Props) {
           aria-label="Zoom out"
           onClick={() =>
             engine.current?.setHfov(
-              Math.min(115, (engine.current?.getHfov() ?? 100) + 12),
+              Math.min(105, (engine.current?.getHfov() ?? 90) + 12),
               180,
             )
           }
