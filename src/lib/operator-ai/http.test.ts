@@ -32,7 +32,7 @@ function setup(options: { session?: VerifiedRequestSession | null; ai?: Partial<
     getSession: async () => (options.session === undefined ? operatorSession : options.session),
     supabase,
     ai: { ...ready, ...options.ai },
-    repository: () => repo,
+    repository: () => repo as never,
     runExecutor,
   });
   return { handler, call, repo, runExecutor };
@@ -64,7 +64,8 @@ describe("operator AI API", () => {
 
   it("refuses cross-site and Origin-less mutations", async () => {
     const { handler, call } = setup();
-    for (const headers of [{ origin: "https://evil.test" }, { origin: "http://app.test" }, {}, { origin: "null" }]) {
+    const attempts: Record<string, string>[] = [{ origin: "https://evil.test" }, { origin: "http://app.test" }, {}, { origin: "null" }];
+    for (const headers of attempts) {
       const response = await handler(post("jobs", jobBody, headers));
       expect(response.status).toBe(403);
     }
