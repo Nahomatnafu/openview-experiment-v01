@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Viewer } from './Viewer';
 import { CloudApi } from '@/lib/cloud/client';
 import type { CloudScene, CloudTourDocument, CloudTourSnapshot } from '@/lib/cloud/contracts';
+import { cloudViewScenes, type CloudAssetView } from '@/lib/cloud/view';
 import { DEFAULT_HOTSPOT_SIZE, hotspotSize, nudgePosition, type Connection, type Position } from '@/lib/model';
 import './cloud-workspace.css';
 
-interface AssetView { image: string; thumbnail: string; belowTargetResolution: boolean; width: number; height: number }
 interface UnlinkedAsset { id: string; original_filename: string; width: number; height: number }
 interface LoadedTour extends CloudTourSnapshot {
     space: { id: string; name: string };
-    assets: Record<string, AssetView>;
+    assets: Record<string, CloudAssetView>;
     unlinkedAssets: UnlinkedAsset[];
     permissions: { canUpload: boolean; canEdit: boolean };
     viewLinksExpireAt: number;
@@ -72,7 +72,7 @@ export function CloudWorkspace({ spaceId, storageUrl, publishableKey }: { spaceI
         return () => { cancelled = true; clearInterval(timer); window.removeEventListener('beforeunload', leave); };
     }, [api, spaceId, replaceTour]);
 
-    const scenes = tour?.scenes.map(s => ({ ...s, ...tour.assets[s.assetId] })) ?? [];
+    const scenes = tour ? cloudViewScenes(tour.scenes, tour.assets) : [];
     const scene = scenes.find(s => s.id === sceneId);
     const index = scenes.findIndex(s => s.id === sceneId);
     const canEdit = tour?.permissions.canEdit === true;
