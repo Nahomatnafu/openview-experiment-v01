@@ -1,5 +1,11 @@
 # OpenView v01
 
+## Furniture comparison: conference table and chairs
+
+October 19, 2026. Owner requested a more revealing two-model comparison across both original Room 101 viewpoints. Codex branch `codex/furniture-model-comparison`: replace the central conference table with pale oak and its surrounding chairs with warm ivory upholstery; retain room architecture and unselected content. Use the same perspective/mask inputs for OpenAI and Gemini, with each model's first result as a consistency reference for its second viewpoint. Keep the art comparison accessible. Reuse the original aggregate $5 ledger, including all unknown-cost holds; reserve four new requests before dispatch and stop on ambiguous outcomes. No cloud/Claude-owned contracts, schema, dependencies, originals or hosted tours change. Verify masks/geometry, source preservation, preview and relevant checks; record real charges and quality limitations.
+
+- Complete: OpenAI first pair, retained Gemini wrong-view pair and one explicitly reserved target-order correction per Gemini view. New charges $0.600822; aggregate confirmed $1.009758 plus unchanged $3 unknown holds. Four native-size composites pass full outside-mask RGB scans and source-hash checks. Background alignment screening refuses the wrong-camera insertion but cannot certify furniture positions. Local read-only `/furniture/` provides the four-image grid, panorama toggles, downloads and rejected attempts. OpenAI follows this brief more reliably; corrected Gemini still misses chairs/drifts in placement. No output approved/published. Typecheck/lint/build, 87 app + 19 Studio + 13 comparison checks pass; browser tested both views/models, fullscreen, 1440/390 layouts, image loads and failed-sample gallery. See FURNITURE_MODEL_COMPARISON_RESULTS.md. Private photos/results stay ignored; no cloud/deploy/merge.
+
 ## Assigned: single-image USquare layout and phone authoring polish
 
 October 18, 2026. Integration owner Codex; branch codex/usquare-layout-hotspot-controls.
