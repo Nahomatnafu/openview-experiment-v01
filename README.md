@@ -2,6 +2,8 @@
 
 A simple 360° panorama viewer and walkthrough builder. Upload one or many images, then connect viewpoints with the same Pannellum floor rings and wall circles used in Mind Palace 360.
 
+[Room model comparison results](docs/ROOM_MODEL_COMPARISON_RESULTS.md): controlled paired-view OpenAI/Gemini artwork experiment, cost/quality findings and repeated-panorama seam proposal. This local experiment is separate from hosted operator AI implementation.
+
 [Current project status and next steps](docs/PROJECT_STATUS_SUMMARY.md) — October 19, 2026. The integration branch connects reviewed login/session code with private cloud tours. See [integration evidence and remaining gates](docs/CLAUDE_AUTH_INTEGRATION_REVIEW.md); deployment and real-device status are recorded separately from local checks.
 
 ## Run
