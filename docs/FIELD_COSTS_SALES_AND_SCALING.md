@@ -1,124 +1,114 @@
 # Field costs, sales commission and the regional operating model
 
-October 18, 2026. Owner-supplied job information and a revised working forecast for OpenView the Platform. This updates planning assumptions; it is not a verified bookkeeping statement, signed vendor quote, proof of profit or live price change. [Business strategy](BUSINESS_PRICING_AND_UPDATES.md) · [Quick review](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md).
+Updated October 18, 2026 with the owner's follow-up answers. These are owner-reported costs and planning scenarios, not verified accounts, a signed contractor quote or guaranteed profit. [Business strategy](BUSINESS_PRICING_AND_UPDATES.md) · [Quick review](BUSINESS_PRICING_AND_UPDATES_SUMMARY.md).
 
-## What the owner actually reported
+## Confirmed operating rules
 
-| Item | Owner's report | How to use it |
+| Item | Owner's answer | Planning treatment |
 | --- | --- | --- |
-| One apartment capture | 22 minutes on site; entry, ventilation/washing area, kitchen, living area, four bedrooms, two bathrooms, closets and balcony | Measured example of fast capture; does not include all travel, admin or AI QA. It is larger than the current two-bedroom starter definition. |
-| USquare project | Almost $3,000 for building/community coverage plus 15 unique apartments; self-sourced, no salesperson commission | Evidence of an actual tour sale, not proof of annual AI-subscription demand. Exact invoice/collections not supplied. |
-| USquare time allowance | 30 minutes × 15 apartments = 450 minutes = **7.5 hours**; plus one hour building capture = **8.5 hours** | Arithmetic correction to the approximately eight-hour recollection. The billed/planning allowance is not a complete measured time log. |
-| USquare editor | $50 paid to an editor friend | Whether this covered the whole batch or each unit is awaiting clarification. Do not multiply or divide it as a settled rate. |
-| Existing hosting | Kuula annual subscription $240 | Account-level annual cost reported by owner; allocation depends on all tours it hosts. Do not charge this whole amount to every apartment in profitability analysis. |
-| O'Ryan / Executive Suites sales | Salesperson cut will be 20% of monthly subscription or annual fee | Include the cut in referred-client margins. Whether it continues forever/at renewal and excludes other charges remains to be clarified. |
-| Future editor fee | Flat $25–50 | Unit of work and whether AI designs, graph/hotspots and QA are included are unconfirmed. The scenario below assumes $50 per new client for original finishing only. |
-| Travel | Jobs can be 5 minutes to 3 hours away; those two businesses about 1 h 30 away, with a $40 bus ride | Record round-trip cash cost and time. Whether $40 is one-way or the full trip is unconfirmed; the example assumes $40 total per job. |
-| Changes/support | No requests yet; USquare can edit on its Kuula account | Useful evidence for self-service, but one customer's quiet period is not proof that support will be zero across a new platform. |
-| Growth direction | 5–10 new clients/month, initially Minnesota; later photographers among friends in Atlanta, Maryland, DC and Virginia | A target, not a sales forecast. Outsourced capture and travel are business costs even when owner stops shooting. |
+| USquare editor payment | **$50 for the entire 15-apartment project**, not per apartment | Historical batch cost, including shared project work. Dividing by 15 gives about $3.33/unit, but that is not a promised future per-unit rate. |
+| Future editor fee | **$25–50 for all initial work for one client**, including stitching and AI variations; the question also covered consistency, hotspots and QA | Budget $50/client for the initial delivery. Do not add a second allowance for the same editor labor. Record the covered apartments, positions, three designs, revision round and acceptance checklist in the editor's job brief. |
+| Sales compensation | **20% of collected subscription payments on every future renewal**, excluding other fees | Applies to referred accounts, monthly or annual. Exclude travel/setup charges, taxes and refunded amounts. USquare was self-sourced and had no salesperson cut. |
+| Sales responsibilities | Cold calling, scheduling and all client conversations; separate from online marketing/ads | Treat this as the agreed acquisition/client-contact role, not just a lead introduction. Budget the recurring commission for renewals. |
+| Photography | Included in the subscription scope | No universal $100–150 photography/activation fee. The earlier alternative is superseded. |
+| Travel | **$100 for travel outside Mankato** | Separate disclosed travel line, outside the commission base. Working application is per booked capture visit/site, not per apartment or renewal. Confirm covered sites/visits in the quote. |
+| Sales target | 5–10 new clients/month; prioritize high-value clients with **20+ apartments** where possible | Count client accounts, unique apartments/layouts and panorama/design workload separately. Large portfolios require custom quotes. |
 
-The owner proposed an additional one-time $100–150 photography fee as a possible way to fund sales acquisition. This would change the previously agreed “initial photography included/no separate shoot fee” offer. It is modeled as an alternative, not silently adopted. Travel surcharge policy also needs a clear choice. Clarifying questions are recorded below; the rest of the model can proceed with labeled assumptions.
+AI provider charges are separately reserved below because OpenView currently uses its own credits. The owner's confirmation covers the editor's work; it does not establish that API invoices are paid from the editor fee. If an actual contractor invoice includes those charges, remove the duplicate reserve. No new paid generation was run for this update.
 
-## Correct the 10-client cash calculation
+## Actual field evidence
 
-Owner's rounded model: 10 × $600 annual plans = $6,000; add 10 × $100 photography fees = $1,000; total **$7,000**. Sales at 20% of subscriptions only = $1,200; editor at $50/client = $500. Remainder is **$5,300 before other costs**, not already final take-home.
+- One four-bedroom/two-bathroom apartment took **22 minutes** to photograph: entry, ventilation/washing area, kitchen, living area, bedrooms, bathrooms, closets and balcony. It was five minutes from home. This is a measured example, not a universal production time or the current two-bedroom package definition.
+- USquare paid **almost $3,000** for a community/building tour plus 15 unique apartments. The owner found the client. Thirty minutes × 15 = 450 minutes = **7.5 hours**, plus one building hour = **8.5 hours** of capture allowance, before unlogged travel/admin. Exact invoice and collection totals were not supplied.
+- Existing Kuula hosting cost was **$240/year for the account**. Allocate it across hosted work; do not assign the whole subscription to every apartment.
+- O'Ryan / Executive Suites are about 1 h 30 away; a **$40 bus ride** was reported. Whether that is one-way or round-trip remains unmeasured. The cost example below explicitly assumes $40 total per job.
+- No USquare change requests yet; clients can edit on their Kuula account. This supports the self-service direction but is not evidence of zero future support cost.
 
-Use the current agreed $628 pilot price rather than rounding it to $600 when evaluating actual offers. All figures below are illustrative for ten new Apartment-plan customers paying annually in the same month, all referred by a salesperson. No Suite/Venue/customer mix is assumed.
+## Ten single-apartment accounts: local versus outside Mankato
 
-| Item, ten new clients | Photography included | Alternative: add $100/client | Alternative: add $150/client |
-| --- | ---: | ---: | ---: |
-| Annual subscription receipts, 10 × $628 | $6,280 | $6,280 | $6,280 |
-| Proposed one-time photography receipts | $0 | $1,000 | $1,500 |
-| Total cash collected | **$6,280** | **$7,280** | **$7,780** |
-| Sales commission: 20% of subscriptions only | −$1,256 | −$1,256 | −$1,256 |
-| Original finishing: assumed 10 × $50 | −$500 | −$500 | −$500 |
-| Payment/Billing allowance | −$229.10 | −$265.10 | −$283.10 |
-| Travel: assumed $40 total/client | −$400 | −$400 | −$400 |
-| Platform cost in collection month | −$150 | −$150 | −$150 |
-| AI provider reserve: assumed $25/client | −$250 | −$250 | −$250 |
-| Cash remaining before owner/photographer labor and future service | **$3,494.90** | **$4,458.90** | **$4,940.90** |
-| Value 30 owner capture/travel hours at $35/hour | −$1,050 | −$1,050 | −$1,050 |
-| Remainder after that labor valuation, still before other obligations | **$2,444.90** | **$3,408.90** | **$3,890.90** |
+This is a controlled comparison of ten separate new Apartment accounts/sites, each paying $628 annually, all salesperson-referred. **The approved $628 promotion remains limited to the first five pilot clients**; modeling ten at that rate tests economics and does not extend the promotion. These are not ten 20-apartment portfolios.
 
-This explains how a roughly $4,500 cash remainder could occur in the $100-extra-fee scenario. It is not $4,500 profit for 30 hours. Missing items include AI prompting/repair/review labor, ongoing service for the full prepaid term, equipment, insurance, marketing/accounting, taxes, refunds and unexpected repeat visits. Owner labor valuation is an economic cost, not necessarily an immediate cash wage or a tax deduction. If a hired photographer is paid, it becomes an actual cash expense and the owner should not also be charged for the same capture hours.
+| Item, ten accounts | All within Mankato | All outside Mankato, ten booked visits |
+| --- | ---: | ---: |
+| Annual subscription receipts, 10 × $628 | $6,280 | $6,280 |
+| Separate travel charges | $0 | $1,000 |
+| Total cash collected | **$6,280** | **$7,280** |
+| Sales commission, 20% of subscriptions | −$1,256 | −$1,256 |
+| All initial editor work, 10 × $50 | −$500 | −$500 |
+| Payment/Billing allowance | −$229.10 | −$265.10 |
+| Current month's platform bill | −$150 | −$150 |
+| AI provider reserve, assumed $25/account | −$250 | −$250 |
+| **Cash before actual travel, capture pay and future service** | **$3,894.90** | **$4,858.90** |
+| Actual travel expense | Subtract actual local travel cost | Example: −$400 at $40 total/visit |
+| Cash after travel in the example | **$3,894.90 minus actual local travel** | **$4,458.90** |
 
-Fee allowance: approximately 3.6% + $0.30 per customer's combined payment, rounded per payment, using standard US domestic cards plus pay-as-you-go Billing. Conservatively apply it to the whole combined checkout in these examples; confirm actual invoice/one-time-line treatment with the implementation and provider. Separate payments, international cards, disputes or other services can change charges. [US Payments](https://stripe.com/us/pricing), [Billing](https://stripe.com/billing/pricing). AI $25 is a planning reserve, not an established cost to deliver 54 accepted views.
+Local travel is not assumed free; it simply has no customer surcharge. The outside-city fee is revenue, not profit or a guarantee that $100 covers any distance. Deduct actual transport, parking and travel time. Ten apartments at one community visit do not automatically produce ten travel fees or ten full travel expenses.
 
-If commission also covers the photography fee, subtract another $200 or $300 from those alternative columns. If $40 is one-way travel, a second $40/client reduces each batch remainder by another $400. If only five of ten customers are salesperson-sourced, commission on the other five is not assumed: that saves $628 under this example, before any other acquisition expense. Confirm referral attribution and actual collections.
+The roughly $4,500 outside-Mankato cash remainder excludes photographer/owner capture pay, remaining service obligations for the prepaid year, equipment, insurance, marketing/accounting, taxes, refunds and unbudgeted management/rework. Initial AI editing labor is already in the $500 editor line: do not subtract it again. Time owner oversight separately if it is needed beyond the editor's deliverables.
 
-A $100 photography fee is less than the $125.60 commission on one $628 annual subscription, even before processing. A $150 fee can approximately fund that acquisition cut, but then it is not also fully available to pay the photographer/travel. Never allocate the same extra fee twice. State the real purpose and total first-year price openly; do not advertise free photography and add a mandatory photography charge later.
+At an illustrative 30 capture/travel hours × $35/hour, the outside example leaves **$3,408.90** before those other obligations. The hourly value is an assumption, not the owner's requested wage, a cash payment or a tax deduction. If a photographer is actually paid for that work, replace the equivalent owner labor valuation instead of counting both.
 
-## Use a full-year unit view as well as cash this month
+Processing allowance is approximately 3.6% + $0.30/customer combined payment, rounded per payment, using standard US domestic-card Payments plus pay-as-you-go Billing. Conservatively apply it to the entire combined checkout here; actual treatment of one-time charges, separate payments, international cards and other products can differ. [US Payments](https://stripe.com/us/pricing), [Billing](https://stripe.com/billing/pricing). The $25 AI reserve is unmeasured; it is not a provider quote for 54 accepted outputs.
 
-For one $628 annual referred client: $125.60 sales commission and about $22.91 payment/Billing fees leave **$479.49 before fulfillment**. At standard $828 annual renewal, the same 20% renewal-commission assumption and $30.11 fees leave **$632.29**. A $69 monthly charge leaves approximately **$52.42** after 20% sales and $2.78 payment allowance, before all operating costs.
+At $628, subscription commission is **$125.60/account**. The $100 travel charge is not an acquisition fee and should not be allocated once to travel and again as if it independently pays all sales costs. If five of ten customers are self-sourced, the modeled commission falls by $628, before separate advertising/acquisition costs.
 
-Illustrative annual per-client reserve: finishing $50, travel $40, AI calls $25, platform allocation $120/year and support reserve $60/year. Those total $295, leaving **$184.49 before photographer/owner production time, AI QA/repair and other overhead**. At 3 capture/travel hours × $35, that leaves $79.49 before the additional unmeasured work. With a $100 first-visit fee outside commission and the conservative processing assumption, the equivalent rises by $96.40. These are assumptions to replace with actuals, not a second set of expenses to subtract again from the monthly table.
+## Full-year economics and renewals
 
-The $150/month platform cost in the cash table is one current operating bill; it does not fund the entire prepaid year for every cohort. The $120/client/year allocation assumes a sufficient customer base to share fixed costs and allows for usage; it should be revised as active-client count and traffic change. Don't subtract both methods without reconciling them. Set aside future hosting/support/refund obligations before taking distributions. An accountant should determine the proper accounting/tax treatment of prepayments; annual cash and monthly service economics are distinct measures.
+One $628 referred annual account leaves **$479.49** after $125.60 commission and about $22.91 processing, before fulfillment. An illustrative first-year allocation of editor $50, actual travel $40, API calls $25, platform $120/year and support $60/year totals $295: **$184.49** remains before capture pay, other overhead and any owner oversight beyond the contracted editor work. Three capture/travel hours valued at $35 leave $79.49. For an outside-Mankato initial visit, a $100 travel charge adds approximately **$96.40** after the conservative extra processing allowance, before any additional travel expense.
 
-## AI consistency and time are the unresolved production step
+This annual allocation and the monthly cash table are two views of the same business, not two expense lists to subtract together. A $150 collection-month platform bill does not fund every cohort's full prepaid year. Keep a reserve for future hosting/support, refunds and replacements; reconcile allocations against actual active-client usage.
 
-Original capture is now benchmarked much faster than the earlier six-to-sixteen-hour whole-production illustrations implied. Do not use those old total-production cases as measured photography time. The remaining risk is 18 viewpoints × up to 3 designs = up to 54 accepted panorama outputs per Apartment, or 162 for a full three-apartment Suite, with additional attempts and repairs.
+At **$828 standard annual renewal**, the agreed 20% commission is $165.60 and estimated processing $30.11, leaving **$632.29 before ongoing service**. At $69/month, $13.80 commission and about $2.78 processing leave **$52.42** before operations. Do not automatically repeat the initial editor job, travel charge, shoot or three new AI designs at renewal: those are not monthly/annual refresh entitlements. Continued hosting, tools, support and approved updates must provide renewal value.
 
-At only one minute of final inspection per output, 54 outputs add 54 minutes/client, or nine hours across ten new clients, before prompting, retries, cross-view comparison and client revisions. At three minutes, inspection alone is 2.7 hours/client or 27 hours/batch. These are sensitivity examples, not measured inspection times. Batch tooling may speed the work; it does not automatically establish that an editor's $25–50 quote includes it.
+## Portfolio sales: a client is not an apartment
 
-Track separately: capture/travel, original finishing, graph setup, AI brief/masking/generation coordination, failed attempts, seam/pole/cross-view repairs, final QA, client revisions, and ongoing support. Count your own time and contractor costs once each. Determine which tasks the editor actually owns and who accepts the final design. Keep paid AI tests under explicit budget limits; no new generation was run here.
+The sales brief should seek property managers/owners with recurring leasing demand, including 20+ apartment portfolios. Intake must distinguish the number of units managed, the number of **unique layouts actually photographed**, the number of sites, and the number of separately staged tours required. Reusing a representative layout needs permission and accurate disclosure; it cannot imply every unit's present condition is identical.
 
-The measured four-bedroom shoot does not automatically require changing the two-bedroom base offer today. Use the actual 18-position and design workload to quote larger units fairly; don't price solely from bedroom count or solely from on-site minutes.
+The $69 Apartment plan covers one scoped apartment. Suite covers its stated three-apartment/office limits. Neither price buys an unlimited 20-unit account. Use a written portfolio contract with covered layouts/units, original positions, design outputs, capture visits, hosting, support and a volume price agreed before booking. No portfolio discount or numerical rate is selected by this update. The initial $25–50 editor fee is the owner's per-client planning rate; include the actual portfolio size in the editor's agreed job brief rather than silently treating a 20-apartment job as a one-apartment assignment.
 
-## Travel and the photography-fee choice
+If every managed unit really needs a distinct shoot and all three designs at the Apartment cap:
 
-Keep the accepted $69/month/$628 first-year offer while deciding how a separate fee should work. Options for owner selection:
+| Capacity example | Five accounts × 20 apartments | Ten accounts × 20 apartments |
+| --- | ---: | ---: |
+| Distinct apartments | 100 | 200 |
+| On-site capture at the measured 22 minutes/unit | 36 h 40 min | 73 h 20 min |
+| On-site capture at a 30-minute/unit allowance | 50 hours | 100 hours |
+| Original positions at 18/unit | 1,800 | 3,600 |
+| Changed outputs at 54/unit, before retries | 5,400 | 10,800 |
 
-- **Included local photography + quoted distance travel:** retain the no-separate-shoot-fee promise within the agreed local radius; show any travel surcharge before booking. Group same-area jobs into capture days. Cost actual round-trip time, transit/fuel, parking/tolls and necessary repeat access. Do not turn “three hours away” into an unpriced standard visit.
-- **Photography/activation $100–150 + subscription + disclosed travel:** changes the offer. A $100 fee plus $628 annual is $728 first-year before tax/travel; $150 makes $778. Renewal remains subscription-only unless a new shoot is ordered. Explain the upfront and recurring components equally clearly.
-- **Portfolio capture days:** one community visit covers many units, with shared travel/admin allocated across the batch. Agree a portfolio quote based on unique layouts and actual edited-view counts; don't charge or pay the full travel expense once for every unit on the same visit.
+These are workload sensitivities, not forecasts or a requirement to edit unchanged rooms. They exclude travel, building/common areas, admin and production review. **Thirty hours/month cannot represent ten distinct 20-apartment shoots at the measured capture rate.** Conversely, a 20-unit owner needing only three representative floor-plan tours has much less work; quote the actual coverage.
 
-The initial $628 first-year prepaid discount remains separate from a photography fee. A setup fee, travel reimbursement and a sales commission are different lines in the cost model. Do not change the website or existing accepted quotes until the choice is made and terms match it.
+## Production quality and delegation
 
-## Sales commission policy to document
+The editor now has the confirmed initial end-to-end production scope, including AI variations, consistency, hotspots and QA. Keep one named final acceptance owner. Timing those tasks tests capacity and turnaround; it does not reopen whether they are included in the rate or justify double-counting their labor.
 
-The reported rate for referred O'Ryan/Executive Suites subscriptions is 20%. Whether it lasts for the first year, every renewal or while the salesperson actively manages the account is not specified. Use 20% on renewals as a conservative planning scenario until answered; do not promise lifetime commissions or remove an existing commitment by implication.
+For one Apartment at full scope, 18 viewpoints × 3 looks = up to 54 accepted edited panoramas; three full apartments can mean 162. At one minute/output, inspection alone is 54 minutes/Apartment; at three minutes, 2.7 hours. These are sensitivities, not measured labor. Track capture/travel, original finishing, graph setup, masks/prompts, attempts, seam/pole repairs, cross-view review, revisions and support. Provider cost limits and quality gates still apply even with an inexpensive editor. Do not publish distorted geometry to satisfy a count.
 
-Recommended written details: eligible client/referral attribution, subscription-only versus all receipts, tax/travel/setup treatment, payment after funds are actually collected, monthly versus annual payout timing, refunds/chargebacks, renewals, and the effect of cancellations or salesperson departure. Pay no commission on an uncollected invoice. A self-sourced customer does not automatically incur a salesperson cut. These are recommended terms to agree, not a contract changed by this document.
+The four-bedroom 22-minute capture does not automatically expand the approved two-bedroom base offer. Quote based on actual layout, positions and production scope, not only on-site minutes.
 
-Internally, store the agreed commission policy/version, referral/customer/tenant link, actual collected invoice and calculated payout. Replayed Stripe events must not duplicate commission liabilities or payouts. Start with reviewed payout reports and manual payment rather than an unnecessary automated marketplace payout system. OpenView remains the merchant selling its own service; photographer/editor compensation is an operating expense. No money transfers were performed.
+## Travel and the sales agreement
 
-## Growth target versus recurring income
+Photography remains included in the agreed subscription. **Within Mankato: no separate initial photography or travel charge. Outside Mankato: disclose the $100 travel fee before booking.** This replaces the earlier proposed 20-mile radius. Working application is one fee per booked capture visit/site, not per apartment, subscription month or automatic renewal. The quote must identify the actual itinerary and included visit; additional shoots/access failures are separately agreed work. For multi-site portfolios, group travel sensibly and specify the visits. Record actual round-trip time/cash so the flat fee's economics can be evaluated. Future regions need their own documented coverage rules; no national availability or regional fee is invented here.
 
-Ten new $628 annual customers bring **$6,280 cash now**, but that particular cohort represents **$523.33/month of annualized subscription value** during its paid year. At the owner's rounded $600 price, the corresponding figures are $6,000 cash and $500/month. Photography/travel charges are one-time revenue, not recurring subscription value.
+The 20% sales commission continues on **every future subscription renewal**. The salesperson handles cold calls, scheduling and all client conversations. Do not recast this as first-year-only or remove the recurring cut when forecasting. Use reviewed written terms for referral attribution, collected subscription line items, monthly/annual payout timing, refunds/chargebacks, cancellation and handoff responsibilities. Other fees, travel, tax and refunded amounts are outside the base. A self-sourced or separately attributed online customer does not automatically incur this salesperson commission.
 
-Assume only Apartment annual customers at $628, no early loss/refunds, no capacity or demand constraint, and 5–10 new paying clients every month for twelve months:
+Store policy version, referred client/account, actual collected invoice, eligible subscription amount and payout calculation. Duplicate Stripe events must not duplicate commission liabilities or payouts. Start with reviewed reports/manual payouts. OpenView remains merchant for its own service, not a marketplace merely because it pays service providers. No transfers or new vendor accounts were created.
 
-| Target scenario | New accounts in year one | Subscription cash collected in year one | Month-12 annualized monthly equivalent |
+## Growth targets and recurring income
+
+Ten new single-apartment $628 annual subscriptions mean **$6,280 cash now**, equivalent to **$523.33/month** across that cohort's paid year. One-time travel revenue is excluded from recurring subscription value. For arithmetic only, if all new accounts stayed at that price, with no loss/refunds or capacity constraint:
+
+| Scenario | New accounts in year one | Subscription receipts | Month-12 annualized monthly equivalent |
 | --- | ---: | ---: | ---: |
 | Five/month | 60 | $37,680 | $3,140 |
 | Ten/month | 120 | $75,360 | $6,280 |
 
-These are arithmetic scenarios, not forecasts or revenue-recognition statements. Actual tiers, concessions, cancellation, term start dates and collections will differ. One client organization can hold several apartments; track both accounts sold and apartment/design workload so “ten clients” is not mistaken for ten identical jobs.
+This does not extend the five-client pilot discount. Actual standard rates, custom portfolios, cancellations and payment dates change results. Large-account revenue cannot be projected until portfolio quotes exist.
 
-At ten/month and a hypothetical 80% first-renewal rate, 96 of 120 renew at $828 during year two: **$79,488 gross renewal receipts**, before commissions and service costs. If all those renewals still pay 20%, that commission is $15,897.60. There is no new initial photography fee on those renewals. The 80% is a sensitivity assumption; OpenView has no measured subscription renewal history yet. A subscription company becomes stable through retention and enough contribution to replace the owner's labor, not simply by collecting an annual payment once.
+At a hypothetical 80% first-renewal rate, 96 of 120 accounts renew at $828 during year two: **$79,488 gross renewal receipts**, including **$15,897.60 recurring sales commission** if all were referred. No repeat travel fee or new-design allowance is automatic. The 80% is a sensitivity, not observed retention.
 
-## Delegating capture and managing the company
+To move from photographer to manager over one to three years: log complete Minnesota deliveries; write the capture/upload/QA checklist; train one additional photographer on an accepted job; agree photographer pay/travel and editor briefs; then expand one region at a time to Atlanta, Maryland, DC and Virginia. Each $100 photographer payment on ten jobs is $1,000 cash expense unless replacing already budgeted labor. Friends' camera ownership does not remove wages, travel, quality review or management cost.
 
-The owner's goal is to move from photographer to manager over the next one to three years. Build that into costs from the start. Each $100 outsourced capture payment on ten jobs uses another $1,000 of cash unless it replaces pay already budgeted for the same labor. Friends' travel and time need agreed rates; their camera purchase is not the entire operating system.
+Regional photographers need only assigned-space upload access, no cross-client photos, AI keys, billing or publish powers. Review contracts, delivery rights, insurance, worker status and appropriate local requirements before engagement. Worker classification depends on the actual relationship, not friendship or the contractor label. [IRS guidance](https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-defined).
 
-Suggested sequence:
-
-1. Deliver a few Minnesota jobs and log the real capture/edit/AI/QA stages, including the 20% sales share. Use prepared spaces and controlled design scope while quality is proven.
-2. Write a repeatable capture specification: resolution/exposure, camera height and leveling, room/position naming, privacy/no-people checks, seam/nadir review, usable camera positions for furniture edits, and an upload/acceptance checklist. Define what requires a reshoot and who pays if access or capture quality fails.
-3. Train one additional photographer and have them capture an entire job that passes review without the owner visiting. Give only assigned client/space upload access; no cross-client library, AI keys, billing data or publish permission. Keep original bytes and agreed delivery rights under company control.
-4. Agree original editing versus AI-design production responsibilities and deliverables. Make one person responsible for final cross-view acceptance; self-service hotspots reduce routine labor but do not replace release review.
-5. Test one additional city/region at a time once local turnaround, quality and contribution are reliable. Separate Atlanta, Maryland, DC and Virginia coverage/rates; group visits and use explicit travel zones. Do not sell national availability before trained coverage exists.
-6. Review worker classification, contracts, payment reporting, applicable state/local requirements and insurance with appropriate advisers. Calling someone a friend or contractor does not determine their legal status; the IRS looks at the actual relationship/control. [IRS contractor guidance](https://www.irs.gov/businesses/small-businesses-self-employed/independent-contractor-defined).
-7. Hire/delegate account support, production coordination and QA only when renewal contribution can pay for it. The owner still manages sales, quality exceptions, cash and customer retention; don't assume all thirty photography hours disappear with no replacement cost.
-
-Owner dashboard to build later: contracts/collections, source/referral, commission payable, capture schedule and assigned photographer, editor/AI job cost, QA/rework time, delivery status, retained active tours, customer support, gross renewal rate and contribution by account/cohort. Security and immutable release rules remain prerequisites to inviting regional photographers.
-
-## Open clarifications
-
-1. Was the USquare $50 editor payment for the full project or each apartment, and does the future $25–50 include AI designs, consistency/hotspots and final QA?
-2. Is the salesperson's 20% payable on every renewal or first year only, and on which collected line items?
-3. Is the $100–150 photography fee a new charge for every customer, or should photography remain included with an out-of-area travel surcharge?
-
-Also record actual round-trip cost/time on the next job. The scenario uses $40 total per client, not a confirmed round-trip quote. These are remaining operating inputs; Supabase, Stripe, brand and other established decisions are not reopened.
+Track contracts/collections, source/referral, commission payable, covered apartments/layouts, original/edited view counts, visits, photographer/editor cost, AI calls, rework, turnaround, support, retained tours and contribution by account/cohort. No new question is needed about the three answered policies. Remaining measurements are actual round-trip travel, API/retry costs, production capacity, portfolio-specific deliverables and retention.

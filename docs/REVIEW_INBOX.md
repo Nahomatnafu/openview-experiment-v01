@@ -16,7 +16,7 @@ Saved October 18, 2026. This is the starting page for later review. All document
 
 - [Production architecture](PRODUCTION_ARCHITECTURE.md): accounts/permissions, storage, quality, revisions, jobs, approvals, mobile delivery and operations.
 - [Business pricing and updates](BUSINESS_PRICING_AND_UPDATES.md): revised full-apartment scope, costs, demand validation and venue research.
-- [Field costs, sales and regional scaling](FIELD_COSTS_SALES_AND_SCALING.md): your actual job information, 20% sales share, cash versus recurring income, photography/travel fee options and delegating production.
+- [Field costs, sales and regional scaling](FIELD_COSTS_SALES_AND_SCALING.md): your actual job information, confirmed editor scope, recurring 20% sales share, $100 outside-Mankato travel, cash versus recurring income, portfolio capacity and delegation.
 - [LLC and payment setup](LLC_AND_PAYMENT_SETUP.md): Minnesota entity, EIN, banking, tax and payment-account steps.
 - [Login, recurring payments and security research](AUTH_BILLING_SECURITY_RESEARCH.md): Supabase versus Clerk, Stripe versus Square, account setup and security/payment tests.
 - [Share links, embeds and QR plan](SHARING_EMBEDS_QR_PLAN.md): owned-domain URLs, visibility/revocation, client sharing panel and mobile/embed checks.

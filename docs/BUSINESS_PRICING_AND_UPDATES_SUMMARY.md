@@ -8,7 +8,7 @@ Rewritten October 18, 2026 after your full-apartment revision. This replaces the
 
 ## The offer
 
-**Apartment: from $69/month for one full apartment, up to two bedrooms, two bathrooms and 18 panoramas.** Includes one initial photography visit, editing, stitching, connected hotspots, original tour, up to three apartment-wide design variations at signup and hosting while subscribed. Say “photography included—no separate shoot fee.” AI stays under your control; clients can update images/hotspots. No monthly new designs or repeat shoots are implied.
+**Apartment: from $69/month for one full apartment, up to two bedrooms, two bathrooms and 18 panoramas.** Includes one initial photography visit, editing, stitching, connected hotspots, original tour, up to three apartment-wide design variations at signup and hosting while subscribed. Say “photography included—no separate shoot fee.” **Travel outside Mankato: $100**, disclosed before booking; no travel surcharge within Mankato. Working application is per booked capture visit/site, not per apartment or renewal. AI stays under your control; clients can update images/hotspots. No monthly new designs or repeat shoots are implied.
 
 Three designs across 18 viewpoints can mean **54 finished edited panoramas**, plus the 18 originals. Retries/repairs can bring generation calls above 60. We must price the review and consistency work as well as the image calls. Unchanged views can reuse originals; do not generate needless bathroom/exterior edits just to hit a count.
 
@@ -32,19 +32,23 @@ The agreed working pilot copy is **“First year $628 upfront—save $200. Renew
 
 ## What your real jobs change
 
-You photographed one larger four-bedroom/two-bathroom apartment in **22 minutes**. USquare paid almost $3,000 for the community/building tour and 15 unique apartments, with no salesperson cut because you found the client. Thirty minutes × 15 is **7.5 hours**, plus the building hour = **8.5 hours** of capture allowance. Your fast shooting is a meaningful advantage; AI consistency/review time remains unmeasured.
+You photographed a four-bedroom/two-bath apartment in **22 minutes**. USquare paid almost $3,000 for the community/building and 15 unique apartments, self-sourced with no salesperson cut. Thirty minutes × 15 = **7.5 hours**, plus the building hour = **8.5 hours** of capture allowance. **The $50 editor payment covered the whole project.**
 
-For referred business, include the **20% salesperson cut**. Editor scope at $25–50 and whether the USquare $50 was per project or per apartment still need clarification. No support requests yet is encouraging for self-service, but isn't a zero-support forecast.
+Your answers settle the operating costs:
 
-Ten $628 annual pilots collect **$6,280**. If you add a new $100 photography fee to each, total collection is **$7,280**. Assuming commission applies to subscriptions only, $50 original editing/client, $40 total travel/client, $150 current platform bill and $25 AI reserve/client, roughly **$4,458.90** cash remains after those costs/payment fees. It is about **$3,494.90** with photography included and no extra fee.
+- **Editor: $25–50 per client for all initial work**, including stitching, AI variations, consistency, hotspots and QA. Put the actual apartment/view count in each job brief, especially for large portfolios.
+- **Sales: 20% of collected subscriptions on every future renewal**, excluding other fees, tax and refunded amounts. Sales handles cold calls, scheduling and all client conversations, alongside your separate online marketing/ads.
+- **Photography included; $100 travel outside Mankato.** There is no universal $100–150 photography fee. Apply travel to the booked visit/site, not to each apartment on the same visit or each renewal.
 
-Those remainders exclude your pay, future service obligations, AI prompting/repair/QA labor, equipment/insurance and taxes. Thirty capture/travel hours valued at $35/hour would use another $1,050. Your roughly $4,500 idea is plausible as cash remaining in the extra-fee example, but not established profit for thirty hours. [Full numbers and assumptions](FIELD_COSTS_SALES_AND_SCALING.md).
+For ten separate outside-Mankato single-apartment visits at $628 annual subscriptions plus $100 travel each, the example collects **$7,280**. After $1,256 sales, $500 initial editor work, estimated payment fees, assumed $400 actual travel, $150 current platform bill and $250 API reserve, **$4,458.90 cash remains**. This is a cost sensitivity, not an extension of the first-five-client discount.
 
-The $100–150 photography fee is a new option awaiting your choice. It would replace the “no separate initial shoot fee” claim: $628 + $100 = $728 first-year before tax/travel; with $150 it is $778. Alternatively, keep photography included locally and quote only distance travel. A $100 fee does not fully cover the $125.60 salesperson cut on a $628 subscription, let alone capture and travel as well.
+That remainder still needs to cover your capture pay, future hosting/support, other overhead and taxes. Thirty capture/travel hours valued at $35/hour leave **$3,408.90** before those obligations. Initial editor AI labor is already counted; API credits are reserved separately and must not be counted twice if included in an actual editor invoice. Local jobs collect no travel fee: the equivalent cash is **$3,894.90 minus actual local travel**, before capture pay and future service. [Full model and assumptions](FIELD_COSTS_SALES_AND_SCALING.md).
 
 ## Growing beyond doing every shoot yourself
 
-Your target is **5–10 new customers/month**, first Minnesota and later photographers in Atlanta, Maryland, DC and Virginia. With ten new $628 annual customers, you collect $6,280 now and add **$523.33/month of annualized subscription value** from that cohort. Ten per month for a year would mean 120 accounts and $6,280 month-12 monthly equivalent if all remain paid; that is a scenario, not a forecast.
+Your target is **5–10 new client accounts/month**, prioritizing owners/managers with **20+ apartments**, first Minnesota and later photographers in Atlanta, Maryland, DC and Virginia. **A portfolio needs a custom quote; $69 is for one scoped apartment, not an entire building.** With ten new $628 annual customers, you collect $6,280 now and add **$523.33/month of annualized subscription value** from that cohort. Ten per month for a year would mean 120 accounts and $6,280 month-12 monthly equivalent if all remain paid; that is a scenario, not a forecast.
+
+Ten clients with twenty distinct apartment shoots each means **200 apartments: 73 hours 20 minutes on site at your 22-minute example**, before travel or processing. If only a few representative floor plans need tours, the workload is smaller. Count actual unique captures/designs, not just accounts sold. The single-apartment growth example above is not a portfolio forecast and does not extend the five-client promotion.
 
 Build a capture/upload/QA checklist, agree partner rates and travel, test one trained photographer on a full job, and expand one region at a time. Photographer/editor pay, sales commissions, management and support must fit the margin when you stop doing the work yourself. Equipment is only one part of the system. Retention and measured costs will determine whether the company becomes stable over the next one to three years.
 

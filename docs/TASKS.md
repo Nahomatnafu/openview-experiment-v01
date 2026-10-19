@@ -145,3 +145,13 @@ October 18, 2026. Codex owns codex/field-costs-sales-model; documentation-only w
 - Preserved current offer pending the new fee choice. Asked concise clarification for editor scope, sales renewal/base and photography-versus-travel fee. D17–D19 record these without reopening Supabase/Stripe/brand approvals.
 - Added staged Minnesota-to-regional photographer expansion, assigned upload access, capture/QA acceptance, contractor costs/classification review and retention scenarios. No partner invitations, outreach, payments, AI calls or application/dependency changes.
 - Checks: arithmetic, source anchors, document links and git whitespace. Runtime tests are not repeated for documentation-only changes.
+
+## Confirmed editor, recurring sales and Mankato travel policies
+
+October 18, 2026. Integration owner Codex; branch codex/confirmed-editor-sales-travel. Documentation only.
+
+- Owner answered D17–D19: $50 editor cost was the whole USquare batch; future $25–50/client includes all initial delivery including AI/consistency/hotspots/QA; sales receives 20% of subscription collections on every future renewal, excluding other fees, and handles cold calls/scheduling/client conversations; photography remains included with $100 travel outside Mankato.
+- Reconciled strategy/summary, field-cost model, decision register and research indexes. Retired universal $100/$150 photography-fee alternatives, first-year-only commission ambiguity and the proposed 20-mile radius. Prior task entries remain historical records.
+- Separated local versus outside-city cash examples, initial editor labor versus provider charges, subscription value versus travel receipts and first-year versus renewal work. Ten $628 accounts remain an analytical scenario, not an extension of the approved first-five pilot offer.
+- Added 20+ apartment portfolio sales direction, custom quotes and account-versus-apartment capacity: ten accounts with twenty distinct shoots require 73 h 20 min on site at 22 minutes/unit, before travel. No portfolio price or volume discount invented.
+- Validation: arithmetic, local Markdown links, policy consistency and git whitespace. No app/schema/dependency/lockfile changes; runtime tests are not rerun for documentation-only work. No paid generation, account setup, public price update, contract execution or payout.

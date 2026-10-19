@@ -28,11 +28,11 @@ The updated managed offer is **Apartment from $69/month**: one full two-bedroom/
 
 Suite remains a $149 hypothesis for up to three apartments/54 positions or a 3,000 sq ft office suite; $199 is recommended for testing full three-apartment design coverage. Venue remains a $299 hypothesis for 7,500 interior sq ft/30 positions, with agreed exterior views included in that count. These prices need actual labor validation. A separately quoted original-only option remains useful for short-lived listings.
 
-At full scope, Apartment can require 54 accepted edited panoramas, and three full apartments 162, before retries. The latest field-cost model replaces earlier generic capture assumptions with the owner's 22-minute shoot example and includes 20% referral sales commission. Photography fees are a new option, not adopted; cash remaining must cover labor and the prepaid year. Scope, quality, willingness to pay and renewal value must be measured. [Detailed business strategy](BUSINESS_PRICING_AND_UPDATES.md), [LLC/payment setup](LLC_AND_PAYMENT_SETUP.md).
+At full scope, Apartment can require 54 accepted edited panoramas, and three full apartments 162, before retries. The latest field-cost model uses the owner's 22-minute capture example, $25–50/client for all initial editor work including AI, and 20% subscription-only sales commission on every future renewal. Photography stays included; travel outside Mankato is $100 per booked capture visit/site. Cash remaining must cover capture pay and the prepaid year. Large 20+ apartment accounts require portfolio quotes and separate workload planning. Scope, quality, willingness to pay and renewal value must be measured. [Detailed business strategy](BUSINESS_PRICING_AND_UPDATES.md), [LLC/payment setup](LLC_AND_PAYMENT_SETUP.md).
 
 Add an approved Original / AI concept demo, a Client login link when ready, the revised pricing choices and FAQs. Keep original-tour delivery and AI-design delivery promises separate. No live copy or prices were changed.
 
-See [actual field costs, sales and scaling](FIELD_COSTS_SALES_AND_SCALING.md) for the latest ten-client scenarios and outstanding editor/commission/fee questions.
+See [actual field costs, sales and scaling](FIELD_COSTS_SALES_AND_SCALING.md) for confirmed editor/commission/travel policies, ten-single-apartment cash scenarios and 20+ apartment portfolio capacity.
 
 ## What happens next
 
