@@ -2,7 +2,43 @@
 
 October 19, 2026. Branch `codex/claude-operator-ai-editor` from `origin/codex/operator-ai-parallel-base` (56b4075). Reviewer and integrator: Codex. [Contract](AI_EDITOR_PARALLEL_CONTRACT.md) · [Handoff](CLAUDE_OPERATOR_AI_EDITOR_HANDOFF.md).
 
-The plan was committed before any code (386b942). Original implementation head: `cee5fd25c2ee514a2986c156dad94058cb1ebd5b`. **Review-fix head: `d501b07722180870f62f032162f0bbddf3328a1a`** (see [Review R1–R3 fixes](#review-r1r3-fixes-october-19-2026) below). This document is committed on top of it; the exact branch head is shown on draft PR #8. Not merged, not deployed, no staging migration applied.
+The plan was committed before any code (386b942). Original implementation head: `cee5fd25c2ee514a2986c156dad94058cb1ebd5b`; R1–R3 implementation head: `d501b07722180870f62f032162f0bbddf3328a1a`. **R4 and Seedream implementation head: `1f668e4475da0e4dbbbce5d927edd951b0ec2cfc`**. This result document is committed on top; the exact pushed branch head is reported on draft PR #8. Not merged, not deployed, no staging migration applied.
+
+## Review R4 and Seedream testing October 19 2026
+
+Continued from reviewed head `c016f92b9a1c5d45d0655ac1521d8c9ba4593461` on `codex/claude-operator-ai-editor`. Fetched origin and read `origin/codex/operator-ai-review-r2:docs/CLAUDE_OPERATOR_AI_EDITOR_REVIEW_R2.md` with `git show`; the review branch was not merged. R1, R2 and R3 remain intact. The only additional feature is the owner's explicit request to add Seedream Flash for editor testing.
+
+### R4 accounting rule and evidence
+
+- Reproduced the exact failure before the fix: real-provider job reserves $0.27, claims and dispatches, lease expires, claim sweep records failed/unknown, reconciliation records $0.77, original claimant completes with synthetic stored output and null cost. The regression failed because the returned cost status was unknown instead of actual.
+- Completion now uses the existing actual charge first under the row lock already taken by `ai_lock_claimed_job`. **An actual already stored on the row wins over every late worker report, including conflicting non-null reports in either direction. Zero is a known actual.** If no actual is stored, the worker's non-null value wins; if neither knows, actual stays null and the reservation remains committed. Explicit service reconciliation remains the separate correction mechanism; its function was not changed.
+- The late `ai_fail_job` branch uses the same precedence and retains its failed/lease-expired state. No claim-token, lease ownership, complete-ancestry, publication or authorization checks were relaxed.
+- New `service.ai.cost.reported` audit records contain source, incoming reported amount, effective actual amount and status, precedence and a conflict flag. Success audit records use the effective amount rather than the late report. This preserves conflicting evidence without silently replacing settled accounting.
+- Added 18 R4 interleaving regressions: completion and late failure, reconciled $0.77 and zero, reports null/zero/$0.25/$1.10, and both-sources-unknown cases. They assert returned and persisted job values, stored output behavior, committed budget and reconciliation/report/success audit evidence. With neither source known, the budget still holds $0.27. Focused R4 run: 18 passed. These are deterministic serialized interleavings in PGlite, not real parallel Postgres load.
+
+### Seedream Flash test catalog
+
+- Added `bytedance-seed/seedream-5-0-flash` at 1K and 2K only, square native edges 1024/2048, to the existing TypeScript catalog and authoritative SQL seed. The existing model selector reads that catalog; no UI or shared viewer changes were needed.
+- Verified capability record: [OpenRouter Seed endpoint](https://openrouter.ai/api/v1/images/models/bytedance-seed/seedream-5-0-flash/endpoints) lists 1K/2K, 1:1, up to 14 references, one output, $0.018/output image and free input images. Estimate is $0.018; reserve is $0.048 including conservative $0.03 headroom. 4K is rejected by both app and database.
+- Added two app tests for API tier validation/configuration gating and the no-network provider request contract (ordered target/guide/reference data URLs, square 2K, JPEG result, reported charge). Added one database scenario for both tier reservations, $0.096 combined commitment, and unsupported 4K rejection. The catalog mirror and migration rollback/reapply checks include all 12 rows.
+- Browser smoke at [local UI fixture](http://localhost:3027/): rendered the actual `OperatorAiEditor`, `CropCanvas` and `SelectionBar` using a local simulated API. Painted a selection, confirmed the camera freezes, selected Flash 2K, entered a prompt, observed estimate $0.018/reserve $0.048, submitted a simulated queued job, and cancelled it; displayed commitment returned to zero. This checks the browser flow, not live auth, Storage or generation. The ignored fixture does not alter application routes or bypass production authorization.
+- The separate [USquare panorama preview](http://localhost:3026/) contains two already requested Flash generations ($0.036 reported total). It is distinct from the editor's square masked workflow. [Video notes and primary-source research](https://chatgpt.com/space/page_08c8e1d268f48191a8993f7640330115) document findings and limits. No paid requests were made for the PR fix or editor integration checks.
+
+### Latest checks at the R4 and Seedream implementation head
+
+Run sequentially in the requested order, with one Vitest worker, Node heap capped at 1536 MB (DB 3072 MB), and build `CIRCLE_NODE_TOTAL=2`. Commands below name the normal package scripts; equivalent direct Node entrypoints supplied the memory caps.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass |
+| `npm run lint` | Pass, zero problems |
+| `npm test -- --maxWorkers=1` | 111 passed, 14 files |
+| `npm run test:studio` | 19 passed, zero failed or skipped |
+| `npm run test:db -- --maxWorkers=1` | 116 passed, 2 existing optional real Storage API tests skipped; PGlite simulator |
+| `npm run build` | Pass, webpack; static generation used one worker |
+| `git diff --check` | Pass |
+
+Changed in this follow-up: the operator migration, SQL test, operator catalog, operator HTTP/provider test, and this result document only. No dependency/lockfile, shared viewer, cloud workspace, auth or external settings changes. No credential searches, staging migrations, deployment or merge. Browser fixture is local ignored test material. Real Supabase concurrency, real Storage and paid editor inference remain untested.
 
 ## Review R1–R3 fixes (October 19, 2026)
 
@@ -97,7 +133,7 @@ An operator-only AI editor now exists at `/operator/spaces/<spaceId>/edit?sceneI
 
 **Not proven.**
 - Nothing here ran against real Supabase, real Storage, real OpenRouter or a real browser session with data.
-- The editor UI was **not visually tested in a browser**: it is type-checked, linted, built and its layout logic unit-tested.
+- The original implementation had no browser test. The R4 follow-up adds the limited local component fixture smoke described above; no authenticated live backend session was tested.
 - The database and executor tests use the existing PGlite simulator.
 
 ## Changed paths (all within the contract's Claude scope)
@@ -178,6 +214,7 @@ Sources: OpenRouter `GET /api/v1/models` and `GET /api/v1/images/models/<id>/end
 | `google/gemini-3-pro-image` | 1K/2K/4K | 1024 / 2048 / 4096 px | $0.00012/token; 1120 / 1120 / 2000 tokens | $0.1344 / $0.1344 / $0.24 |
 | `google/gemini-3.1-flash-image` | 1K/2K/4K (+512 unused) | same | max endpoint $0.000066/token; 1120 / 1680 / 2520 tokens | $0.0739 / $0.1109 / $0.1663 |
 | `google/gemini-nano-banana-2.1` | 1K/2K/4K | same | $0.00003/token; 1120 / 1680 / 3780 tokens | $0.0336 / $0.0504 / $0.1134 |
+| `bytedance-seed/seedream-5-0-flash` | 1K/2K only | 1024 / 2048 px | $0.018/output image, free image inputs | $0.018 / $0.018 / unsupported |
 | `openai/gpt-image-2` | — | — | per-token pricing, but no documented tokens per image | **listed as unavailable**: cannot reserve a hard budget |
 
 - **Reservations.** Each reservation is the estimate plus a $0.03 allowance for input images and prompt. Large reference sets could exceed this; the excess is recorded as actual and can overshoot the cap by at most the in-flight overage.
@@ -212,7 +249,7 @@ Migration: `supabase/migrations/20261020000000_operator_ai.sql`; rollback `supab
    The panel shows each real stage, then the MOCK result with its quality flags.
 7. **Apply to draft** works. Publishing a mock result is refused by the database, as intended.
 
-## Checks (this checkout; no real provider or Supabase credentials)
+## Original implementation checks historical
 
 | Check | Result |
 | --- | --- |
@@ -241,8 +278,8 @@ Migration: `supabase/migrations/20261020000000_operator_ai.sql`; rollback `supab
 
 ## Limitations and gaps (honest)
 
-1. **No real-provider evidence:** no real Supabase, Auth/MFA tokens, Storage, signed URLs or OpenRouter call. Whether `/api/v1/images` returns `usage.cost` for these models is unverified; if not, costs stay unknown until reconciled.
-2. **Editor UI not exercised in a browser** (no browser automation in this session). The canvas, pointer brush, phone bottom panel and focus behavior need manual desktop/iPhone/Android checks.
+1. **No real-provider editor evidence:** no real Supabase, Auth/MFA tokens, Storage, signed URLs or OpenRouter call through this editor. Separate USquare full-panorama Flash calls returned `usage.cost`; that is not a live editor integration test. Missing reported costs remain unknown until reconciled.
+2. **Limited browser evidence:** the R4 local component fixture covers brush selection, Flash selection, prompt, simulated queue and cancellation. Authenticated backend integration, phone bottom panel, touch behavior and broader focus handling still need testing.
 3. **Budget race:** protected by a row lock, but the single-connection simulator cannot prove concurrent behavior. A two-connection real-Postgres test is needed.
 4. **Performance and memory are unmeasured** on real 11904×5952 originals (~212 MB RGB decode, plus patches, plus CPU perspective/compositing at 4K). Give the AI function ≥ 2–3 GB and measure against `maxDuration`.
 5. **Editing is one square perspective view per job:** large or wrap-around edits need several jobs, and there's no cube-face whole-room pass. Pole footprints are handled, but nadir/tripod geometry is not repaired automatically.
