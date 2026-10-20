@@ -476,7 +476,7 @@ it("operator AI rollback removes only its own objects when empty, then re-applie
     expect((await db.query("select count(*)::int as n from pg_proc where proname like 'ai\\_%'")).rows[0]).toEqual({ n: 0 });
     const migration = (await sqlFiles("migrations")).find((f) => f.name.includes("operator_ai"))!;
     await db.exec(migration.sql);
-    expect((await db.query("select count(*)::int as n from app_private.ai_models")).rows[0]).toEqual({ n: 10 });
+    expect((await db.query("select count(*)::int as n from app_private.ai_models")).rows[0]).toEqual({ n: 12 });
   }));
 
 // ---------------------------------------------------------------------------
@@ -708,4 +708,98 @@ scenario("R3: a low-quality ancestor still needs acceptance under a high-quality
   await actAsDatabaseOwner(db);
   expect((await db.query("select revision, document from public.space_tours where space_id=$1", [space])).rows[0]).toEqual({ revision: 3, document: tourDoc });
   expect((await db.query("select count(*)::int as n from public.space_assets where id = $1 and status='ready' and sha256 = $2", [asset, "a".repeat(64)])).rows[0]).toEqual({ n: 1 });
+});
+
+// R4: reconciliation is authoritative once an actual charge is known. These
+// interleavings use synthetic output records and never contact a provider.
+async function expiredPaidJob() {
+  const v = await variation();
+  const j = await job(v.id, { model: ["openrouter", "google/gemini-3-pro-image", "4K"] });
+  expect(Number(j.reserved_usd)).toBe(0.27);
+  await asService();
+  await claim(j.id);
+  await one("select public.ai_mark_dispatched($1,$2,300)", [j.id, tok(j.id)]);
+  await expireLeases();
+  await asService();
+  expect(await claim(null)).toBeNull();
+  expect(await jobState(j.id)).toMatchObject({ status: "failed", cost_status: "unknown", actual_usd: null });
+  return j;
+}
+async function committedUsd() {
+  await actAs(db, op);
+  const state = await one<{ budget: { committedUsd: number } }>("select public.ai_space_state($1)", [space]);
+  return Number(state.budget.committedUsd);
+}
+async function costAudit(jobId: string) {
+  await actAsDatabaseOwner(db);
+  return (await db.query<{ action: string; metadata: Record<string, unknown> }>(
+    "select action, details as metadata from public.audit_events where target_id=$1 and action like 'service.ai.%' order by id", [jobId],
+  )).rows;
+}
+for (const reconciled of [0.77, 0]) {
+  for (const reported of [null, 0, 0.25, 1.1]) {
+    for (const transition of ["completion", "failure"] as const) {
+      scenario(`R4: late ${transition} preserves reconciled ${reconciled} when worker reports ${reported ?? "unknown"}`, async () => {
+        const j = await expiredPaidJob();
+        await asService();
+        await one("select public.ai_reconcile_cost($1,$2)", [j.id, reconciled]);
+        expect(await committedUsd()).toBeCloseTo(reconciled, 6);
+        const output = transition === "completion" ? await stored(j.id) : null;
+        await asService();
+        const result = transition === "completion"
+          ? await one<{ stored: boolean; output: { id: string }; job: Record<string, unknown> }>(
+            "select public.ai_complete_job($1,$2,$3,$4,'gen-r4')", [j.id, tok(j.id), output, reported])
+          : { job: await one<Record<string, unknown>>(
+            "select public.ai_fail_job($1,$2,'provider_failed','late report',$3)", [j.id, tok(j.id), reported]) };
+        expect(result.job).toMatchObject({ cost_status: "actual" });
+        expect(Number(result.job.actual_usd)).toBe(reconciled);
+        expect(await committedUsd()).toBeCloseTo(reconciled, 6);
+        expect(Number((await jobState(j.id)).actual_usd)).toBe(reconciled);
+        await actAsDatabaseOwner(db);
+        const outputs = (await db.query<{ n: number }>("select count(*)::int as n from app_private.ai_outputs where job_id=$1", [j.id])).rows[0].n;
+        expect(outputs).toBe(transition === "completion" ? 1 : 0);
+        if (transition === "completion") {
+          expect(result).toMatchObject({ stored: true, job: { status: "succeeded", output_id: expect.any(String) } });
+        } else {
+          expect(result.job).toMatchObject({ status: "failed", error_code: "lease_expired_after_dispatch" });
+        }
+        const audit = await costAudit(j.id);
+        const reconciliation = audit.find(a => a.action === "service.ai.cost.reconciled")!;
+        expect(Number(reconciliation.metadata.actual_usd)).toBe(reconciled);
+        const report = audit.filter(a => a.action === "service.ai.cost.reported").at(-1)!;
+        expect(report.metadata).toMatchObject({ source: transition === "completion" ? "completion" : "late_failure", cost_status: "actual", precedence: "existing_actual", cost_conflict: reported !== null && reported !== reconciled });
+        expect(Number(report.metadata.actual_usd)).toBe(reconciled);
+        expect(report.metadata.reported_actual_usd === null ? null : Number(report.metadata.reported_actual_usd)).toBe(reported);
+        if (transition === "completion") {
+          const succeeded = audit.find(a => a.action === "service.ai.job.succeeded")!;
+          expect(succeeded.metadata.cost_status).toBe("actual");
+          expect(Number(succeeded.metadata.actual_usd)).toBe(reconciled);
+        }
+      });
+    }
+  }
+}
+for (const transition of ["completion", "failure"] as const) {
+  scenario(`R4: late ${transition} without any known charge retains the conservative reservation`, async () => {
+    const j = await expiredPaidJob();
+    const output = transition === "completion" ? await stored(j.id) : null;
+    await asService();
+    if (transition === "completion") await one("select public.ai_complete_job($1,$2,$3,null,'gen-unknown')", [j.id, tok(j.id), output]);
+    else await one("select public.ai_fail_job($1,$2,'provider_failed','unknown',null)", [j.id, tok(j.id)]);
+    expect(await jobState(j.id)).toMatchObject({ cost_status: "unknown", actual_usd: null });
+    expect(await committedUsd()).toBeCloseTo(0.27, 6);
+    const report = (await costAudit(j.id)).filter(a => a.action === "service.ai.cost.reported").at(-1)!;
+    expect(report.metadata).toMatchObject({ actual_usd: null, reported_actual_usd: null, cost_status: "unknown", precedence: "unknown", cost_conflict: false });
+  });
+}
+
+scenario("Seedream Flash reserves both supported tiers and rejects unsupported 4K", async () => {
+  const v = await variation();
+  for (const resolution of ["1K", "2K"]) {
+    const created = await job(v.id, { model: ["openrouter", "bytedance-seed/seedream-5-0-flash", resolution] });
+    expect(Number(created.reserved_usd)).toBeCloseTo(0.048, 6);
+  }
+  expect(await committedUsd()).toBeCloseTo(0.096, 6);
+  await expectFailure(db, "select public.ai_create_job($1,$2,null,$3,'edit','x',$4,$5,'{}','openrouter','bytedance-seed/seedream-5-0-flash','4K')",
+    [v.id, scene, key(), camera, mask], /Unknown or disabled model/);
 });

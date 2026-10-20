@@ -116,6 +116,20 @@ describe("operator AI API", () => {
     expect(call).toHaveBeenCalledWith("ai_create_job", expect.objectContaining({ p_provider: "mock", p_model: "openview-mock-tint", p_resolution: "1K", p_scene: scene }));
   });
 
+  it("queues Seedream Flash supported tiers only when real generation is configured", async () => {
+    const { handler, call } = setup({ ai: { provider: "openrouter", openRouterKey: "fixture-only" } });
+    for (const resolution of ["1K", "2K"]) {
+      expect((await handler(post("jobs", { ...jobBody, provider: "openrouter", model: "bytedance-seed/seedream-5-0-flash", resolution }))).status).toBe(200);
+      expect(call).toHaveBeenLastCalledWith("ai_create_job", expect.objectContaining({ p_provider: "openrouter", p_model: "bytedance-seed/seedream-5-0-flash", p_resolution: resolution }));
+    }
+    call.mockClear();
+    expect((await handler(post("jobs", { ...jobBody, provider: "openrouter", model: "bytedance-seed/seedream-5-0-flash", resolution: "4K" }))).status).toBe(400);
+    expect(call).not.toHaveBeenCalled();
+    const mockOnly = setup();
+    expect((await mockOnly.handler(post("jobs", { ...jobBody, provider: "openrouter", model: "bytedance-seed/seedream-5-0-flash" }))).status).toBe(503);
+    expect(mockOnly.call).not.toHaveBeenCalled();
+  });
+
   it("bounds request bodies and requires JSON", async () => {
     const { handler } = setup();
     expect((await handler(post("jobs", { ...jobBody, prompt: "x".repeat(400 * 1024) }))).status).toBe(413);
@@ -186,6 +200,21 @@ describe("OpenRouter adapter (no network)", () => {
     const sent = JSON.parse(String(init.body));
     expect(sent).toMatchObject({ model: request.model, resolution: "2K", aspect_ratio: "1:1", n: 1 });
     expect(sent.input_references[0].image_url.url.startsWith("data:image/png;base64,")).toBe(true);
+  });
+
+  it("sends Seedream the target, mask guide and room reference in order and reads a JPEG charge", async () => {
+    const jpeg = Buffer.from([255, 216, 255, 0]);
+    const images = [{ role: "target" as const, png }, { role: "guide" as const, png: Buffer.from("guide") }, { role: "reference" as const, png: Buffer.from("room") }];
+    const transport = vi.fn(async () => Response.json({ id: "seedream-fixture", data: [{ b64_json: jpeg.toString("base64"), media_type: "image/jpeg" }], usage: { cost: 0.018 } }));
+    const result = await openRouterProvider("fixture-only", transport as never).generate({ ...request, model: "bytedance-seed/seedream-5-0-flash", images });
+    const [url, init] = transport.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(OPENROUTER_IMAGES_URL);
+    const sent = JSON.parse(String(init.body));
+    expect(sent).toMatchObject({ model: "bytedance-seed/seedream-5-0-flash", resolution: "2K", aspect_ratio: "1:1", n: 1 });
+    expect(sent.input_references.map((ref: { image_url: { url: string } }) => ref.image_url.url)).toEqual(images.map(({ png }) => "data:image/png;base64," + png.toString("base64")));
+    expect(result).toMatchObject({ actualUsd: 0.018, requestId: "seedream-fixture", declaredType: "image/jpeg" });
+    expect(result.bytes.equals(jpeg)).toBe(true);
+    expect(detectRasterType(result.bytes)).toBe("image/jpeg");
   });
 
   it("classifies failures: rejected (not billed) vs failed/unreachable (possibly billed)", async () => {

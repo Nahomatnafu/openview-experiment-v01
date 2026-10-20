@@ -199,6 +199,8 @@ revoke all on app_private.ai_models, app_private.ai_budgets, app_private.ai_vari
 -- (output_image price per token, maximum across listed endpoints) and Google's
 -- Gemini pricing page (tokens and pixels per 1:1 image). estimate = output
 -- tokens x price; reserve adds a $0.03 allowance for input images/prompt.
+-- Seedream Flash uses the endpoint's $0.018/output image, free input images,
+-- 1K/2K and 1:1 support; its reserve keeps the same conservative $0.03 headroom.
 -- The mock provider costs nothing and its outputs can never be published.
 insert into app_private.ai_models (provider, model, resolution, output_px, estimate_usd, reserve_usd, source, verified_on) values
   ('mock', 'openview-mock-tint', '1K', 1024, 0, 0, 'OpenView test provider; no network call', '2026-10-19'),
@@ -210,7 +212,9 @@ insert into app_private.ai_models (provider, model, resolution, output_px, estim
   ('openrouter', 'google/gemini-3.1-flash-image', '4K', 4096, 0.16632, 0.19632, 'OpenRouter max endpoint $0.000066/token; Google 2520 tokens', '2026-10-19'),
   ('openrouter', 'google/gemini-nano-banana-2.1', '1K', 1024, 0.0336, 0.0636, 'OpenRouter endpoint $0.00003/token; Google 1120 tokens', '2026-10-19'),
   ('openrouter', 'google/gemini-nano-banana-2.1', '2K', 2048, 0.0504, 0.0804, 'OpenRouter endpoint $0.00003/token; Google 1680 tokens', '2026-10-19'),
-  ('openrouter', 'google/gemini-nano-banana-2.1', '4K', 4096, 0.1134, 0.1434, 'OpenRouter endpoint $0.00003/token; Google 3780 tokens', '2026-10-19');
+  ('openrouter', 'google/gemini-nano-banana-2.1', '4K', 4096, 0.1134, 0.1434, 'OpenRouter endpoint $0.00003/token; Google 3780 tokens', '2026-10-19'),
+  ('openrouter', 'bytedance-seed/seedream-5-0-flash', '1K', 1024, 0.018, 0.048, 'OpenRouter Seed endpoint $0.018/output image; free input images; 1K/2K', '2026-10-19'),
+  ('openrouter', 'bytedance-seed/seedream-5-0-flash', '2K', 2048, 0.018, 0.048, 'OpenRouter Seed endpoint $0.018/output image; free input images; 1K/2K', '2026-10-19');
 
 -- ---------------------------------------------------------------------------
 -- Authorization helpers (runtime calls only; no tracked dependencies)
@@ -758,10 +762,14 @@ end $$;
 -- Accepts the result only from the current claimant: either while
 -- dispatched, or late after its own lease expired post-dispatch (the job was
 -- never re-dispatched, so no other worker can hold that token). The reported
--- charge is always recorded.
+-- charge is recorded without replacing an actual charge already on the row.
+-- Cost precedence under the claim row lock: an existing actual (including
+-- zero, whether reconciled or reported earlier) wins over all late worker
+-- values. Conflicting non-null reports are retained as audit evidence only.
+-- With no known actual, use the worker value or keep an unknown reservation.
 create or replace function public.ai_complete_job(p_job uuid, p_claim uuid, p_output jsonb, p_actual_usd numeric, p_provider_request_id text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare j app_private.ai_jobs; o app_private.ai_outputs; cost text; prefix text; depth integer := 1;
+declare j app_private.ai_jobs; o app_private.ai_outputs; previous_actual numeric; prefix text; depth integer := 1;
 begin
   perform app_private.ai_require_service();
   j := app_private.ai_lock_claimed_job(p_job, p_claim);
@@ -769,9 +777,16 @@ begin
     raise exception 'Job is not awaiting a result' using errcode = 'PT410'; end if;
   if p_actual_usd is not null and (p_actual_usd < 0 or p_actual_usd > 1000) then
     raise exception 'Invalid cost' using errcode = '22023'; end if;
-  cost := case when p_actual_usd is null then 'unknown' else 'actual' end;
-  update app_private.ai_jobs set actual_usd = p_actual_usd, cost_status = cost,
+  previous_actual := j.actual_usd;
+  update app_private.ai_jobs set actual_usd = coalesce(j.actual_usd, p_actual_usd),
+    cost_status = case when coalesce(j.actual_usd, p_actual_usd) is null then 'unknown' else 'actual' end,
     provider_request_id = left(p_provider_request_id, 200) where id = p_job returning * into j;
+  perform app_private.record_audit(j.tenant_id, 'service.ai.cost.reported', 'ai_job', j.id::text,
+    jsonb_build_object('source', 'completion', 'reported_actual_usd', p_actual_usd,
+      'actual_usd', j.actual_usd, 'cost_status', j.cost_status,
+      'precedence', case when previous_actual is not null then 'existing_actual'
+                         when p_actual_usd is not null then 'worker_actual' else 'unknown' end,
+      'cost_conflict', previous_actual is not null and p_actual_usd is not null and previous_actual <> p_actual_usd));
 
   if j.cancel_requested then
     update app_private.ai_jobs set status = 'cancelled', stage = 'cancelled', stage_at = now(), finished_at = now(),
@@ -824,13 +839,13 @@ begin
     error_code = null, error_message = null, output_id = o.id, lease_expires_at = null
     where id = p_job returning * into j;
   perform app_private.record_audit(j.tenant_id, 'service.ai.job.succeeded', 'ai_job', j.id::text,
-    jsonb_build_object('output_id', o.id, 'cost_status', cost, 'actual_usd', p_actual_usd, 'requested_by', j.created_by));
+    jsonb_build_object('output_id', o.id, 'cost_status', j.cost_status, 'actual_usd', j.actual_usd, 'requested_by', j.created_by));
   return jsonb_build_object('job', app_private.ai_job_json(j), 'stored', true, 'output', to_jsonb(o));
 end $$;
 
 create or replace function public.ai_fail_job(p_job uuid, p_claim uuid, p_code text, p_message text, p_actual_usd numeric)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare j app_private.ai_jobs;
+declare j app_private.ai_jobs; previous_actual numeric;
 begin
   perform app_private.ai_require_service();
   j := app_private.ai_lock_claimed_job(p_job, p_claim);
@@ -838,10 +853,17 @@ begin
   if p_actual_usd is not null and (p_actual_usd < 0 or p_actual_usd > 1000) then
     raise exception 'Invalid cost' using errcode = '22023'; end if;
   if j.status = 'failed' and j.error_code = 'lease_expired_after_dispatch' then
-    -- Late report from the worker that dispatched: record a known charge only.
-    if p_actual_usd is not null then
-      update app_private.ai_jobs set actual_usd = p_actual_usd, cost_status = 'actual' where id = p_job returning * into j;
-    end if;
+    -- Same first-known-actual precedence as completion, under the same lock.
+    previous_actual := j.actual_usd;
+    update app_private.ai_jobs set actual_usd = coalesce(j.actual_usd, p_actual_usd),
+      cost_status = case when coalesce(j.actual_usd, p_actual_usd) is null then 'unknown' else 'actual' end
+      where id = p_job returning * into j;
+    perform app_private.record_audit(j.tenant_id, 'service.ai.cost.reported', 'ai_job', j.id::text,
+      jsonb_build_object('source', 'late_failure', 'reported_actual_usd', p_actual_usd,
+        'actual_usd', j.actual_usd, 'cost_status', j.cost_status,
+        'precedence', case when previous_actual is not null then 'existing_actual'
+                           when p_actual_usd is not null then 'worker_actual' else 'unknown' end,
+        'cost_conflict', previous_actual is not null and p_actual_usd is not null and previous_actual <> p_actual_usd));
     return app_private.ai_job_json(j);
   end if;
   if j.status not in ('claimed', 'dispatched') then raise exception 'Job is not running' using errcode = 'PT410'; end if;
