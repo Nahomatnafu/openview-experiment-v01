@@ -1,5 +1,9 @@
 # OpenView v01
 
+## PR 8 second review: R1–R3 fixes
+
+October 19, 2026. Codex reviewed exact head `c016f92b9a1c5d45d0655ac1521d8c9ba4593461` in isolated branch `codex/operator-ai-review-r2`. Original R1/R2/R3 scenarios now pass independently. Typecheck/lint/build, 109 app + 97 simulated DB + 19 Studio tests pass; 2 optional Storage API tests skipped. One additional local regression fails: late completion without a cost overwrites a reconciled actual charge with unknown, reducing ledger commitment. Save actionable finding, evidence and bounded Claude follow-up in CLAUDE_OPERATOR_AI_EDITOR_REVIEW_R2.md. No implementation changes, staging migration, paid generation, deployment or merge; keep source review separate from remaining real-provider integration gates.
+
 ## Assigned: single-image USquare layout and phone authoring polish
 
 October 18, 2026. Integration owner Codex; branch codex/usquare-layout-hotspot-controls.
